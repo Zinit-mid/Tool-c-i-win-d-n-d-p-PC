@@ -100,7 +100,8 @@ public partial class BackupRestoreView : UserControl
                 return;
             }
 
-            var fix = new UserDataBackupFix(v.plan, dest, DateTime.Now);
+            var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
+            var fix = new UserDataBackupFix(v.plan, dest, DateTime.Now, null, plan.RobocopyThreads);
             if (!Confirm(fix)) { StatusText.Text = "Đã hủy."; return; }
             await RunFix(fix, "Sao lưu dữ liệu");
         }

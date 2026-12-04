@@ -51,13 +51,16 @@ public static class DiskUsage
         var opt = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
         var dirs = di.EnumerateDirectories("*", opt).ToList();
         int done = 0;
-        var po = new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(workers, 1, 8), CancellationToken = ct };
-        Parallel.ForEach(dirs, po, d =>
+        void One(DirectoryInfo d)
         {
             var item = new FolderSize(d.Name, d.FullName, SizeOf(d.FullName, ct), true);
             lock (list) list.Add(item);
             progress?.Report($"Đã quét {Interlocked.Increment(ref done)}/{dirs.Count}: {d.Name}");
-        });
+        }
+        if (workers <= 1)
+            foreach (var d in dirs) { ct.ThrowIfCancellationRequested(); One(d); }   // HDD/máy yếu: lần lượt trên chính luồng này
+        else
+            Parallel.ForEach(dirs, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(workers, 8), CancellationToken = ct }, One);
         long files = 0;
         foreach (var f in di.EnumerateFiles("*", opt))
             try { files += f.Length; } catch (IOException) { }

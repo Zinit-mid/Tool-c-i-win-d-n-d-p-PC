@@ -282,9 +282,12 @@ public sealed class UserDataBackupFix : IFix
     private readonly string _root;
     private readonly string _dest;
     private readonly ScriptRunner _run;
+    private readonly int _threads;
 
-    public UserDataBackupFix(UserDataPlan plan, string destRoot, DateTime now, ScriptRunner? run = null)
+    /// <param name="copyThreads">Số luồng chép của robocopy (/MT). HDD nên 1–2 vì nhiều luồng làm đầu đọc nhảy qua lại; SSD 8.</param>
+    public UserDataBackupFix(UserDataPlan plan, string destRoot, DateTime now, ScriptRunner? run = null, int copyThreads = 8)
     {
+        _threads = Math.Clamp(copyThreads, 1, 16);
         ArgumentNullException.ThrowIfNull(plan);
         if (!plan.CanRun) throw new ArgumentException("Chưa thể sao lưu: " + string.Join(" ", plan.Blockers), nameof(plan));
         _dest = BackupPath.Combine(destRoot, now, "userdata");
@@ -333,7 +336,7 @@ foreach ($name in $names) {
   $pre = Scan-Tree $src
   if ($pre.CloudFiles -gt 0) { throw "Thư mục $name có file chỉ nằm trên đám mây; dừng để tránh tải về." }
   $dst = Join-Path $destRoot $name
-  & robocopy $src $dst /E /COPY:DAT /DCOPY:DAT /XJ /R:1 /W:1 /NP /NFL /NDL /NJH /NJS /MT:8 /XD '$RECYCLE.BIN' 'System Volume Information' | Out-Null
+  & robocopy $src $dst /E /COPY:DAT /DCOPY:DAT /XJ /R:1 /W:1 /NP /NFL /NDL /NJH /NJS /MT:{{_threads}} /XD '$RECYCLE.BIN' 'System Volume Information' | Out-Null
   $code = [int]$LASTEXITCODE
   $post = Scan-Tree $dst
   $res += [ordered]@{ name = $name; source = $src; preFiles = [long]$pre.Files; preBytes = [long]$pre.Bytes; destFiles = [long]$post.Files; destBytes = [long]$post.Bytes; exit = $code }

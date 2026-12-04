@@ -82,33 +82,27 @@ public partial class OcrView : UserControl
         Progress.IsIndeterminate = busy;
     }
 
-    private static async Task<List<string>> RenderPdfPagesAsync(string pdfPath, string tempDir, CancellationToken ct, Action<string> status)
+    private static async Task<Windows.Data.Pdf.PdfDocument> OpenPdfAsync(string pdfPath)
     {
         var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(pdfPath));
         var doc = await Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(file);
         if (doc.PageCount > OcrInfo.MaxPdfPages)
             throw new InvalidOperationException($"File có {doc.PageCount} trang, nhiều hơn {OcrInfo.MaxPdfPages}. Hãy tách PDF ra từng phần rồi đọc.");
+        return doc;
+    }
 
-        var files = new List<string>();
-        for (uint i = 0; i < doc.PageCount; i++)
-        {
-            ct.ThrowIfCancellationRequested();
-            status($"Đang chuẩn bị trang {i + 1}/{doc.PageCount}...");
-            using var page = doc.GetPage(i);
-            var png = Path.Combine(tempDir, $"trang-{i + 1:000}.png");
-            using (var ms = new InMemoryRandomAccessStream())
-            {
-                await page.RenderToStreamAsync(ms, new PdfPageRenderOptions { DestinationWidth = 2200 }).AsTask(ct);
-                ms.Seek(0);
-                using var src = ms.AsStreamForRead();
-                using var fs = new FileStream(png, FileMode.CreateNew, FileAccess.Write);
-                await src.CopyToAsync(fs, ct);
-            }
-
-            files.Add(png);
-        }
-
-        return files;
+    /// <summary>Vẽ MỘT trang PDF ra ảnh PNG (rộng 2200 điểm ≈ 266 DPI với khổ A4, đủ nét cho OCR mà không quá nặng).</summary>
+    private static async Task<string> RenderPageAsync(Windows.Data.Pdf.PdfDocument doc, uint index, string tempDir, CancellationToken ct)
+    {
+        using var page = doc.GetPage(index);
+        var png = Path.Combine(tempDir, $"trang-{index + 1:000}.png");
+        using var ms = new InMemoryRandomAccessStream();
+        await page.RenderToStreamAsync(ms, new PdfPageRenderOptions { DestinationWidth = 2200 }).AsTask(ct);
+        ms.Seek(0);
+        using var src = ms.AsStreamForRead();
+        using var fs = new FileStream(png, FileMode.CreateNew, FileAccess.Write);
+        await src.CopyToAsync(fs, ct);
+        return png;
     }
 
     private async void Start_Click(object sender, RoutedEventArgs e)
@@ -134,24 +128,36 @@ public partial class OcrView : UserControl
         try
         {
             var full = Path.GetFullPath(_path!);
-            List<string> images;
+            Windows.Data.Pdf.PdfDocument? doc = null;
+            int count = 1;
             if (OcrInfo.IsPdf(full))
             {
                 tempDir = Path.Combine(Path.GetTempPath(), "PCTool-ocr-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(tempDir);
-                images = await RenderPdfPagesAsync(full, tempDir, ct, m => StatusText.Text = m);
+                doc = await OpenPdfAsync(full);
+                count = (int)doc.PageCount;
             }
-            else images = new List<string> { full };
 
-            var runner = new ProcessRunner();
+            // Máy yếu: Tesseract chỉ dùng 1 luồng để máy không đơ (Tesseract khuyên đặt OMP_THREAD_LIMIT=1 khi cần nhường CPU).
+            var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
+            var runner = new ProcessRunner(TesseractInfo.ThreadEnvironment(plan.LowEnd));
             var pages = new List<string>();
-            for (int i = 0; i < images.Count; i++)
+            for (int i = 0; i < count; i++)
             {
                 ct.ThrowIfCancellationRequested();
-                StatusText.Text = $"Đang đọc {(images.Count > 1 ? $"trang {i + 1}/{images.Count}" : "ảnh")}...";
-                var r = await TesseractInfo.RecognizeAsync(runner, exe, images[i], spec, ct);
+                // Vẽ – đọc – xóa từng trang: thấy kết quả sớm, không tốn chỗ chứa ảnh của cả file.
+                string image = full;
+                if (doc != null)
+                {
+                    StatusText.Text = $"Đang chuẩn bị trang {i + 1}/{count}...";
+                    image = await RenderPageAsync(doc, (uint)i, tempDir!, ct);
+                }
+                StatusText.Text = $"Đang đọc {(count > 1 ? $"trang {i + 1}/{count}" : "ảnh")}...";
+                var r = await TesseractInfo.RecognizeAsync(runner, exe, image, spec, ct);
+                if (doc != null) { try { File.Delete(image); } catch (IOException) { } }
                 if (!r.Ok) { StatusText.Text = "Tesseract báo lỗi: " + r.Error; Logger.Warn("OCR lỗi: " + r.Error); return; }
                 pages.Add(r.Text);
+                if (count > 1) ResultBox.Text = OcrInfo.JoinPages(pages);
             }
 
             perf.Note($"{pages.Count} trang");

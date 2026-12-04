@@ -66,6 +66,24 @@ public partial class VideoToolView : UserControl
         StatusText.Text = "Đã chọn video. Nhập điểm bắt đầu và kết thúc rồi bấm Cắt.";
     }
 
+    /// <summary>Chọn bộ mã hóa khi phải mã hóa lại: card đồ họa nếu dùng được, không thì CPU với số luồng theo Chế độ máy yếu.</summary>
+    private async Task<(VideoEncoder? Encoder, int Threads)> PickEncoderAsync(string ffmpeg)
+    {
+        var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
+        StatusText.Text = "Đang dò tăng tốc phần cứng (chỉ lần đầu)...";
+        try
+        {
+            var enc = await VideoEncoderProbe.PickAsync(new ProcessRunner(), ffmpeg, plan.FfmpegThreads, CancellationToken.None);
+            Logger.Info("Mã hóa video sẽ dùng: " + enc.Title);
+            return (enc, plan.FfmpegThreads);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.Warn("Không dò được tăng tốc phần cứng, dùng CPU: " + ex.Message);
+            return (null, plan.FfmpegThreads);
+        }
+    }
+
     private async Task RunFixAsync(IFix fix, string outputPath)
     {
         var executor = new FixExecutor(new RestorePointService());
@@ -82,8 +100,10 @@ public partial class VideoToolView : UserControl
         if (_busy) return;
         var exe = VideoInfo.FindFfmpeg();
         if (exe == null) { StatusText.Text = "Chưa cài FFmpeg. Bấm \"Cài FFmpeg\" trước."; return; }
+        bool fast = CutFastBox.IsChecked == true;
+        var (enc, threads) = fast ? (null, 0) : await PickEncoderAsync(exe);
         VideoCutFix fix;
-        try { fix = new VideoCutFix(exe, _cutFile ?? "", StartBox.Text, EndBox.Text, CutFastBox.IsChecked == true); }
+        try { fix = new VideoCutFix(exe, _cutFile ?? "", StartBox.Text, EndBox.Text, fast, null, enc, threads); }
         catch (ArgumentException ex) { StatusText.Text = ex.Message; return; }
         await RunFixAsync(fix, fix.OutputPath);
     }
@@ -155,8 +175,10 @@ public partial class VideoToolView : UserControl
         if (_busy) return;
         var exe = VideoInfo.FindFfmpeg();
         if (exe == null) { StatusText.Text = "Chưa cài FFmpeg. Bấm \"Cài FFmpeg\" trước."; return; }
+        bool fast = MergeFastBox.IsChecked == true;
+        var (enc, threads) = fast ? (null, 0) : await PickEncoderAsync(exe);
         VideoMergeFix fix;
-        try { fix = new VideoMergeFix(exe, MergePaths(), MergeFastBox.IsChecked == true); }
+        try { fix = new VideoMergeFix(exe, MergePaths(), fast, null, enc, threads); }
         catch (ArgumentException ex) { StatusText.Text = ex.Message; return; }
         await RunFixAsync(fix, fix.OutputPath);
     }

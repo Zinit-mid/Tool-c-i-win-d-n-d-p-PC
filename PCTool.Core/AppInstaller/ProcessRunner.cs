@@ -13,6 +13,11 @@ public interface IProcessRunner
 
 public sealed class ProcessRunner : IProcessRunner
 {
+    private readonly IReadOnlyDictionary<string, string>? _env;
+
+    /// <param name="environment">Biến môi trường thêm cho tiến trình con (ví dụ giới hạn số luồng của Tesseract).</param>
+    public ProcessRunner(IReadOnlyDictionary<string, string>? environment = null) => _env = environment;
+
     public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> args, int timeoutSeconds, CancellationToken ct)
     {
         var psi = new ProcessStartInfo
@@ -26,9 +31,11 @@ public sealed class ProcessRunner : IProcessRunner
             CreateNoWindow = true
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
+        if (_env != null) foreach (var (k, v) in _env) psi.Environment[k] = v;
 
         using var process = Process.Start(psi)
             ?? throw new InvalidOperationException($"Không khởi động được {fileName}.");
+        PCTool.Core.Perf.ChildProcessPolicy.Apply(process);
 
         var outTask = process.StandardOutput.ReadToEndAsync();
         var errTask = process.StandardError.ReadToEndAsync();

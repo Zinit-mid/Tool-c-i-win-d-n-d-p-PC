@@ -90,8 +90,18 @@ public static class PdfOps
         return p;
     }
 
+    /// <summary>File PDF từ mức này trở lên: PDFsharp nạp cả file vào RAM nên máy 4 GB có thể chậm/đơ.</summary>
+    public const long LargeBytes = 200L * 1024 * 1024;
+
+    public static bool IsLarge(string path)
+    {
+        try { return new FileInfo(path).Length >= LargeBytes; } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return false; }
+    }
+
     private static (PdfSharp.Pdf.PdfDocument? Doc, string? Error) OpenImport(string path)
     {
+        if (IsLarge(path))
+            PCTool.Core.Framework.Logger.Warn($"\"{Path.GetFileName(path)}\" lớn hơn 200 MB: cần nhiều RAM, máy yếu có thể chậm. Nên tách nhỏ trước.");
         try { return (PdfReader.Open(path, PdfDocumentOpenMode.Import), null); }
         catch (Exception ex) when (ex is PdfSharp.Pdf.IO.PdfReaderException or InvalidOperationException or IOException or NotImplementedException or ArgumentException or UnauthorizedAccessException)
         {

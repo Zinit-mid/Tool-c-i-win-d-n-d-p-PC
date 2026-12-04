@@ -438,4 +438,16 @@ public sealed class AppListBackupTests
     [Fact]
     public void Bad_Dest_Rejected() =>
         Assert.Throws<ArgumentException>(() => new AppListBackupFix(@"D:\a'; calc; '", T));
+
+    [Theory]
+    [InlineData(8, "/MT:8 ")]
+    [InlineData(2, "/MT:2 ")]
+    [InlineData(0, "/MT:1 ")]
+    [InlineData(99, "/MT:16 ")]
+    public void Robocopy_Threads_FollowParameter_AndAreClamped(int threads, string expected)
+    {
+        var plan = UserDataPlanner.Evaluate(Scan(), @"D:\SaoLuu");
+        var fix = new UserDataBackupFix(plan, @"D:\SaoLuu", T, null, threads);
+        Assert.Contains(expected, fix.BuildScript());
+    }
 }

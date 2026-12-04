@@ -57,11 +57,16 @@ public partial class CleanupView : UserControl
         try
         {
             var items = _items.ToList();
+            var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
                 StatusText.Text = $"Đang quét: {item.Name}";
-                await Task.Run(() => CleanupScanner.Scan(item, ct), ct);
+                await Task.Run(() =>
+                {
+                    using var bg = PCTool.Core.Perf.BackgroundIoScope.Enter(plan.LowEnd);
+                    CleanupScanner.Scan(item, ct);
+                }, ct);
                 Progress.Value = (i + 1) * 100.0 / items.Count;
             }
 

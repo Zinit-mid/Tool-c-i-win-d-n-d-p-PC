@@ -42,6 +42,10 @@ public static class TesseractInfo
         return null;
     }
 
+    /// <summary>Biến môi trường cho tesseract.exe: máy yếu giới hạn 1 luồng (OMP_THREAD_LIMIT=1) để nhường CPU cho Windows.</summary>
+    public static IReadOnlyDictionary<string, string>? ThreadEnvironment(bool lowEnd) =>
+        lowEnd ? new Dictionary<string, string> { ["OMP_THREAD_LIMIT"] = "1" } : null;
+
     public static string TessdataDir(string exe) => Path.Combine(Path.GetDirectoryName(exe)!, "tessdata");
 
     public static string DataFile(string exe, string code) => Path.Combine(TessdataDir(exe), code + ".traineddata");

@@ -64,7 +64,12 @@ public partial class FolderCleanupView : UserControl
         try
         {
             var progress = new Progress<string>(m => StatusText.Text = m);
-            var groups = await Task.Run(() => DuplicateScanner.Scan(folder, ct, progress: progress), ct);
+            var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
+            var groups = await Task.Run(() =>
+            {
+                using var bg = PCTool.Core.Perf.BackgroundIoScope.Enter(plan.LowEnd);
+                return DuplicateScanner.Scan(folder, ct, progress: progress);
+            }, ct);
             perf.Note($"{groups.Count} nhóm trùng");
             _groups = groups; _scannedFolder = folder;
             var sb = new StringBuilder();

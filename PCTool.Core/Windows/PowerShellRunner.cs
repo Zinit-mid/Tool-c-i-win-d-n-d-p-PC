@@ -28,6 +28,7 @@ public static class PowerShellRunner
 
         using var process = Process.Start(psi)
             ?? throw new InvalidOperationException("Không khởi động được PowerShell.");
+        PCTool.Core.Perf.ChildProcessPolicy.Apply(process);
 
         var outTask = process.StandardOutput.ReadToEndAsync();
         var errTask = process.StandardError.ReadToEndAsync();

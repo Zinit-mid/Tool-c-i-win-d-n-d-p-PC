@@ -46,6 +46,9 @@ public partial class MainWindow : Window
         var settings = SettingsService.Default;
         if (settings.Warning != null) Logger.Warn(settings.Warning);
         SafeModeBox.IsChecked = settings.SafeMode;
+        _loadingLowEnd = true;
+        LowEndBox.SelectedIndex = settings.LowEndMode switch { "on" => 1, "off" => 2, _ => 0 };
+        _loadingLowEnd = false;
         SafeBanner.Visibility = settings.SafeMode ? Visibility.Visible : Visibility.Collapsed;
 
         BuildHome();
@@ -73,6 +76,26 @@ public partial class MainWindow : Window
             Logger.Info("Cấu hình máy: " + profile.Describe());
         }
         catch (Exception ex) { Logger.Warn("Không đọc được cấu hình máy: " + ex.Message); }
+        await ApplyWorkPlanAsync();
+    }
+
+    private bool _loadingLowEnd;
+
+    /// <summary>Tính lại Chế độ máy yếu (theo cấu hình máy + lựa chọn) và áp cho các chương trình phụ chạy sau này.</summary>
+    private static async Task ApplyWorkPlanAsync()
+    {
+        var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
+        PCTool.Core.Perf.ChildProcessPolicy.LowPriority = plan.LowPriorityChildren;
+        Logger.Info(plan.Describe());
+    }
+
+    private async void LowEndBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingLowEnd || !IsLoaded || LowEndBox.SelectedItem is not ComboBoxItem { Tag: string mode }) return;
+        if (!SettingsService.Default.SetLowEndMode(mode))
+            Logger.Warn("Không lưu được lựa chọn Chế độ máy yếu; lần mở sau có thể trở lại như cũ.");
+        PCTool.Core.Perf.WorkPlan.Reset();
+        await ApplyWorkPlanAsync();
     }
 
     private record Tile(string Icon, string Title, string Desc, string Page);

@@ -151,9 +151,16 @@ public sealed class VideoCutFix : IFix
     private readonly string _input;
     private readonly double _start, _duration;
     private readonly bool _lossless;
+    private readonly VideoEncoder _encoder;
+    private readonly VideoEncoder _fallback;
 
-    public VideoCutFix(string ffmpeg, string input, string startText, string endText, bool lossless, IProcessRunner? runner = null)
+    /// <param name="encoder">Bộ mã hóa khi phải mã hóa lại (mặc định: CPU). Phần cứng lỗi thì tự chạy lại bằng CPU.</param>
+    /// <param name="cpuThreads">Số luồng CPU cho libx264 (0 = FFmpeg tự chọn).</param>
+    public VideoCutFix(string ffmpeg, string input, string startText, string endText, bool lossless, IProcessRunner? runner = null,
+        VideoEncoder? encoder = null, int cpuThreads = 0)
     {
+        _fallback = VideoEncoder.Software(cpuThreads);
+        _encoder = encoder ?? _fallback;
         if (VideoInfo.CheckVideo(input) is { } e0) throw new ArgumentException(e0, nameof(input));
         if (VideoInfo.TryParseTime(startText, out _start) is { } e1) throw new ArgumentException("Điểm bắt đầu: " + e1);
         if (VideoInfo.TryParseTime(endText, out var end) is { } e2) throw new ArgumentException("Điểm kết thúc: " + e2);
@@ -174,17 +181,19 @@ public sealed class VideoCutFix : IFix
     {
         $"Cắt đoạn từ {VideoInfo.Fmt(_start)} giây, dài {VideoInfo.Fmt(_duration)} giây, từ file {Path.GetFileName(_input)}",
         _lossless ? "Cắt nhanh, KHÔNG mã hóa lại (không mất chất lượng, nhưng điểm cắt có thể lệch vài giây theo khung hình chính)"
-                  : "Mã hóa lại (H.264/AAC, .mp4): cắt đúng điểm nhưng lâu hơn và có thể giảm chất lượng chút ít",
+                  : $"Mã hóa lại (H.264/AAC, .mp4) bằng {_encoder.Title}: cắt đúng điểm nhưng lâu hơn và có thể giảm chất lượng chút ít",
         $"Lưu thành file mới: {OutputPath}. File gốc giữ nguyên; không ghi đè file nào"
     };
     public bool RequiresRestorePoint => false;
     public bool IsUndoable => false;
 
-    public IReadOnlyList<string> BuildArgs()
+    public IReadOnlyList<string> BuildArgs() => BuildArgs(_encoder);
+
+    public IReadOnlyList<string> BuildArgs(VideoEncoder encoder)
     {
         var a = new List<string> { "-hide_banner", "-n", "-ss", VideoInfo.Fmt(_start), "-i", _input, "-t", VideoInfo.Fmt(_duration) };
         if (_lossless) a.AddRange(new[] { "-c", "copy", "-avoid_negative_ts", "make_zero" });
-        else a.AddRange(new[] { "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-c:a", "aac", "-b:a", "160k" });
+        else { a.AddRange(encoder.VideoArgs); a.AddRange(VideoEncoder.AudioArgs); }
         a.Add(OutputPath);
         return a;
     }
@@ -193,6 +202,13 @@ public sealed class VideoCutFix : IFix
     {
         progress.Report("Đang cắt video...");
         var r = await _runner.RunAsync(_ffmpeg, BuildArgs(), 7200, ct);
+        if (r.ExitCode != 0 && !_lossless && _encoder.Hardware)
+        {
+            progress.Report($"Mã hóa bằng {_encoder.Title} lỗi, chạy lại bằng CPU...");
+            Logger.Warn($"Mã hóa phần cứng {_encoder.Name} lỗi: {FfmpegTail.Of(r)}");
+            FfmpegTail.DeletePartial(OutputPath);
+            r = await _runner.RunAsync(_ffmpeg, BuildArgs(_fallback), 7200, ct);
+        }
         return r.ExitCode == 0 ? FixResult.Succeeded("Đã tạo: " + OutputPath) : FixResult.Failed(FfmpegTail.Of(r));
     }
 
@@ -206,9 +222,14 @@ public sealed class VideoMergeFix : IFix
     private readonly IProcessRunner _runner;
     private readonly IReadOnlyList<string> _inputs;
     private readonly bool _lossless;
+    private readonly VideoEncoder _encoder;
+    private readonly VideoEncoder _fallback;
 
-    public VideoMergeFix(string ffmpeg, IEnumerable<string> inputs, bool lossless, IProcessRunner? runner = null)
+    public VideoMergeFix(string ffmpeg, IEnumerable<string> inputs, bool lossless, IProcessRunner? runner = null,
+        VideoEncoder? encoder = null, int cpuThreads = 0)
     {
+        _fallback = VideoEncoder.Software(cpuThreads);
+        _encoder = encoder ?? _fallback;
         var list = inputs.Select(Path.GetFullPath).ToList();
         if (list.Count < 2) throw new ArgumentException("Cần ít nhất 2 file để ghép.");
         if (list.Count > VideoInfo.MaxMergeFiles) throw new ArgumentException($"Tối đa {VideoInfo.MaxMergeFiles} file mỗi lần ghép.");
@@ -228,13 +249,15 @@ public sealed class VideoMergeFix : IFix
     {
         $"Ghép {_inputs.Count} file theo thứ tự: " + string.Join(" → ", _inputs.Select(Path.GetFileName)),
         _lossless ? "Ghép nhanh, KHÔNG mã hóa lại: các file phải cùng định dạng, độ phân giải và codec, nếu không kết quả có thể lỗi hình/tiếng"
-                  : "Mã hóa lại về 1920x1080, 30 hình/giây (H.264/AAC, .mp4): ghép được file khác định dạng, nhưng lâu hơn. Mỗi file phải có cả hình lẫn tiếng",
+                  : $"Mã hóa lại về 1920x1080, 30 hình/giây (H.264/AAC, .mp4) bằng {_encoder.Title}: ghép được file khác định dạng, nhưng lâu hơn. Mỗi file phải có cả hình lẫn tiếng",
         $"Lưu thành file mới: {OutputPath}. File gốc giữ nguyên; không ghi đè file nào"
     };
     public bool RequiresRestorePoint => false;
     public bool IsUndoable => false;
 
-    public IReadOnlyList<string> BuildReencodeArgs()
+    public IReadOnlyList<string> BuildReencodeArgs() => BuildReencodeArgs(_encoder);
+
+    public IReadOnlyList<string> BuildReencodeArgs(VideoEncoder encoder)
     {
         var a = new List<string> { "-hide_banner", "-n" };
         foreach (var f in _inputs) { a.Add("-i"); a.Add(f); }
@@ -244,8 +267,10 @@ public sealed class VideoMergeFix : IFix
               .Append($"[{i}:a]aresample=48000,aformat=channel_layouts=stereo[a{i}];");
         for (int i = 0; i < _inputs.Count; i++) sb.Append($"[v{i}][a{i}]");
         sb.Append($"concat=n={_inputs.Count}:v=1:a=1[v][a]");
-        a.AddRange(new[] { "-filter_complex", sb.ToString(), "-map", "[v]", "-map", "[a]",
-            "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-c:a", "aac", "-b:a", "160k", OutputPath });
+        a.AddRange(new[] { "-filter_complex", sb.ToString(), "-map", "[v]", "-map", "[a]" });
+        a.AddRange(encoder.VideoArgs);
+        a.AddRange(VideoEncoder.AudioArgs);
+        a.Add(OutputPath);
         return a;
     }
 
@@ -263,7 +288,17 @@ public sealed class VideoMergeFix : IFix
             try { r = await _runner.RunAsync(_ffmpeg, BuildLosslessArgs(list, OutputPath), 7200, ct); }
             finally { try { File.Delete(list); } catch (IOException) { } }
         }
-        else r = await _runner.RunAsync(_ffmpeg, BuildReencodeArgs(), 7200, ct);
+        else
+        {
+            r = await _runner.RunAsync(_ffmpeg, BuildReencodeArgs(), 7200, ct);
+            if (r.ExitCode != 0 && _encoder.Hardware)
+            {
+                progress.Report($"Mã hóa bằng {_encoder.Title} lỗi, chạy lại bằng CPU...");
+                Logger.Warn($"Mã hóa phần cứng {_encoder.Name} lỗi: {FfmpegTail.Of(r)}");
+                FfmpegTail.DeletePartial(OutputPath);
+                r = await _runner.RunAsync(_ffmpeg, BuildReencodeArgs(_fallback), 7200, ct);
+            }
+        }
 
         return r.ExitCode == 0 ? FixResult.Succeeded("Đã tạo: " + OutputPath) : FixResult.Failed(FfmpegTail.Of(r));
     }
@@ -278,5 +313,12 @@ internal static class FfmpegTail
         var t = (string.IsNullOrWhiteSpace(r.Error) ? r.Output : r.Error).Trim();
         if (t.Length > 400) t = t[^400..];
         return $"FFmpeg báo lỗi (mã {r.ExitCode}). {t}";
+    }
+
+    /// <summary>Xóa file kết quả dở dang trước khi chạy lại. Đường dẫn này do PCTool tự đặt tên mới (UniquePath) và FFmpeg chạy với -n
+    /// (không ghi đè), nên file ở đây chắc chắn là do lần chạy hỏng vừa rồi tạo ra.</summary>
+    public static void DeletePartial(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }
