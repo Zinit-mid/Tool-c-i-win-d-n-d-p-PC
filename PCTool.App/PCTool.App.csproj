@@ -29,7 +29,7 @@
     <Resource Include="app.ico" />
   </ItemGroup>
   <ItemGroup>
-    <!-- BẢN THỬ Velopack (MIT, velopack/velopack): cập nhật chỉ tải phần thay đổi. Ghi công: THIRD-PARTY-NOTICES.md -->
+    <!-- Velopack (MIT, velopack/velopack): cập nhật chỉ tải phần thay đổi. Ghi công: THIRD-PARTY-NOTICES.md -->
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>

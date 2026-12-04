@@ -6,7 +6,7 @@ PCTool dùng các thư viện mã nguồn mở sau qua NuGet (không chép code 
 |---|---|---|---|---|
 | PDFsharp | 6.2.4 | MIT | Gộp, tách, xoay PDF; ảnh → PDF | https://github.com/empira/PDFsharp |
 | PdfPig | 0.1.16 | Apache-2.0 | Lấy chữ có sẵn trong PDF (trước khi phải OCR) | https://github.com/UglyToad/PdfPig |
-| Velopack (bản thử) | 1.2.161 | MIT | Cập nhật chỉ tải phần thay đổi | https://github.com/velopack/velopack |
+| Velopack | 1.2.161 | MIT | Cài đặt (Setup.exe, Portable.zip) và cập nhật chỉ tải phần thay đổi | https://github.com/velopack/velopack |
 
 Chương trình chạy riêng, KHÔNG đóng gói kèm PCTool (người dùng tự cài qua winget khi cần):
 FFmpeg (bản Gyan, LGPL/GPL), Tesseract OCR (Apache-2.0) và dữ liệu tessdata_fast (Apache-2.0).
@@ -16,7 +16,7 @@ Copyright (c) UglyToad và những người đóng góp cho PdfPig.
 Được cấp phép theo Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
 Phần mềm được cung cấp "NGUYÊN TRẠNG", không có bảo đảm nào. PCTool không sửa mã nguồn của PdfPig.
 
-## MIT License (Velopack, bản thử)
+## MIT License (Velopack)
 Copyright (c) Velopack Ltd. và những người đóng góp.
 Được cấp phép theo MIT License: https://opensource.org/licenses/MIT
 

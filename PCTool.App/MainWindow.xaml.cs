@@ -8,7 +8,7 @@ namespace PCTool;
 public partial class MainWindow : Window
 {
     private UpdateInfo? _update;
-    private Velopack.UpdateInfo? _vpUpdate;   // bản thử Velopack
+    private Velopack.UpdateInfo? _vpUpdate;   // khi cài bằng Velopack
     private bool _updating;
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _pendingLog = new();
     private readonly System.Windows.Threading.DispatcherTimer _logTimer;
@@ -336,7 +336,7 @@ public partial class MainWindow : Window
     {
         var ask = MessageBox.Show(
             $"Cập nhật PCTool {UpdateService.CurrentVersion} → {vp.TargetFullRelease.Version}?\n\n" +
-            "Bản thử Velopack: chỉ tải phần thay đổi, rồi tự khởi động lại.",
+            "Chỉ tải phần thay đổi, rồi tự khởi động lại.",
             "Cập nhật PCTool", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (ask != MessageBoxResult.Yes) return;
         _updating = true;

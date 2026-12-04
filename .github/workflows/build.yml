@@ -58,11 +58,18 @@ jobs:
           path: publish/PCTool.exe
           if-no-files-found: error
 
-      # BẢN THỬ Velopack: chỉ đóng gói trên nhánh buoc-*-velopack-*, KHÔNG tạo Release, chỉ để tải về thử.
-      - name: Đóng gói Velopack (bản thử, không phát hành)
-        if: contains(github.ref, 'velopack')
+      # Velopack: nhánh *velopack* chỉ đóng gói để thử (artifact); trên main thì đóng gói kèm gói "phần thay đổi" so với bản trước.
+      - name: Đóng gói Velopack
+        if: contains(github.ref, 'velopack') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           dotnet tool install -g vpk --version 1.2.161
+          New-Item -ItemType Directory -Force vpk-out | Out-Null
+          # Tải gói đầy đủ của bản trước (nếu có) để vpk tạo gói chỉ chứa phần thay đổi.
+          vpk download github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:GH_TOKEN --outputDir vpk-out
+          if ($LASTEXITCODE -ne 0) { Write-Host "Chưa có bản Velopack trước, chỉ tạo gói đầy đủ."; $global:LASTEXITCODE = 0 }
           dotnet publish PCTool.App/PCTool.App.csproj -c Release -r win-x64 --self-contained true "-p:Version=$env:APP_VERSION" -o vpk-publish
           vpk pack --packId PCTool --packVersion $env:APP_VERSION --packDir vpk-publish --mainExe PCTool.exe --packTitle PCTool --icon PCTool.App/app.ico --outputDir vpk-out
           Get-ChildItem vpk-out | Format-Table Name, Length
@@ -84,3 +91,16 @@ jobs:
         run: |
           $env:COMMIT_MSG | Out-File -FilePath notes.txt -Encoding utf8
           gh release create "v$env:APP_VERSION" publish/PCTool.exe --title "PCTool $env:APP_VERSION" --notes-file notes.txt --target $env:GITHUB_SHA
+
+      # Gắn thêm gói Velopack vào Release vừa tạo. Lỗi ở đây không chặn Release (PCTool.exe đã lên trước, máy cũ vẫn cập nhật được).
+      - name: Gắn gói Velopack vào Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:APP_VERSION
+          # Chỉ gói của bản này (bỏ gói đầy đủ của bản trước vừa tải về để tạo phần thay đổi).
+          $files = Get-ChildItem vpk-out -File | Where-Object { $_.Extension -ne '.nupkg' -or $_.Name -like "PCTool-$v-*" } | ForEach-Object { $_.FullName }
+          $files | ForEach-Object { Write-Host $_ }
+          gh release upload "v$v" @files --clobber

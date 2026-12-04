@@ -5,7 +5,7 @@ using Velopack.Sources;
 namespace PCTool.Services;
 
 /// <summary>
-/// BẢN THỬ: cập nhật bằng Velopack (MIT, github.com/velopack/velopack) — chỉ tải phần thay đổi (delta).
+/// Cập nhật bằng Velopack (MIT, github.com/velopack/velopack) — chỉ tải phần thay đổi (delta).
 /// Chỉ dùng khi app được cài bằng Setup.exe hoặc Portable.zip của Velopack; chạy file PCTool.exe đơn lẻ thì vẫn dùng UpdateService cũ.
 /// Velopack tự kiểm tra mã băm của gói tải về trước khi cài.
 /// </summary>
