@@ -13,7 +13,7 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,10">
             <TextBlock Text="Thông số và sức khỏe phần cứng" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Foreground="Gray" Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="Bấm Đọc thông số để xem CPU, RAM, ổ cứng, card đồ họa, pin và tình trạng sức khỏe. Mục này chỉ đọc thông tin, không thay đổi gì trên máy (dùng được cả khi bật Chế độ an toàn)." />
+                       Text="Bấm Đọc thông số để xem CPU, RAM, ổ cứng, card đồ họa, pin và tình trạng sức khỏe (cả nhiệt độ, độ mòn SSD, lỗi đọc/ghi của ổ nếu ổ cho đọc). Mục này chỉ đọc thông tin, không thay đổi gì trên máy (dùng được cả khi bật Chế độ an toàn)." />
         </StackPanel>
 
         <GroupBox Grid.Row="1" Header="Thông số máy" Margin="0,0,0,10">

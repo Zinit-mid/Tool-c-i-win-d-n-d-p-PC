@@ -29,13 +29,27 @@ public partial class HardwareView : UserControl
             using var perf = PCTool.Core.Perf.PerfTimer.Start("Đọc thông số phần cứng");
             var report = await new WmiHardwareReader().ReadAsync(CancellationToken.None);
             HardwareReportCache.Store(report, DateTimeOffset.Now);
-            var findings = HardwareAnalyzer.Analyze(report, DateTimeOffset.Now);
+            var findings = HardwareAnalyzer.Analyze(report, DateTimeOffset.Now).ToList();
+            var specs = report.ToText();
 
-            SpecsBox.Text = report.ToText();
+            StatusText.Text = "Đang đọc sức khỏe ổ chi tiết...";
+            try
+            {
+                var disks = await DiskHealthReader.ReadAsync(CancellationToken.None);
+                findings.AddRange(DiskHealthAnalyzer.Analyze(disks));
+                specs += Environment.NewLine + DiskHealthAnalyzer.ToText(disks);
+            }
+            catch (Exception ex)
+            {
+                specs += Environment.NewLine + "SỨC KHỎE Ổ CHI TIẾT: chưa đọc được (" + ex.Message + ")";
+                Logger.Error("Đọc sức khỏe ổ chi tiết lỗi: " + ex.Message);
+            }
+
+            SpecsBox.Text = specs;
             FindingsGrid.ItemsSource = findings
                 .Select(f => new Row(SeverityText(f.Severity), f.Title, f.Cause)).ToList();
 
-            var sb = new StringBuilder(report.ToText());
+            var sb = new StringBuilder(specs);
             sb.AppendLine().AppendLine(findings.Count == 0 ? "Sức khỏe: không phát hiện vấn đề." : "Vấn đề phát hiện:");
             foreach (var f in findings) sb.AppendLine($"- [{SeverityText(f.Severity)}] {f.Title}: {f.Cause}");
             _reportText = sb.ToString();
