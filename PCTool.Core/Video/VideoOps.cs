@@ -201,13 +201,13 @@ public sealed class VideoCutFix : IFix
     public async Task<FixResult> ExecuteAsync(IProgress<string> progress, CancellationToken ct)
     {
         progress.Report("Đang cắt video...");
-        var r = await _runner.RunAsync(_ffmpeg, BuildArgs(), 7200, ct);
+        var r = await FfmpegProgress.RunAsync(_runner, _ffmpeg, BuildArgs(), _duration, "Đang cắt video...", progress, ct);
         if (r.ExitCode != 0 && !_lossless && _encoder.Hardware)
         {
             progress.Report($"Mã hóa bằng {_encoder.Title} lỗi, chạy lại bằng CPU...");
             Logger.Warn($"Mã hóa phần cứng {_encoder.Name} lỗi: {FfmpegTail.Of(r)}");
             FfmpegTail.DeletePartial(OutputPath);
-            r = await _runner.RunAsync(_ffmpeg, BuildArgs(_fallback), 7200, ct);
+            r = await FfmpegProgress.RunAsync(_runner, _ffmpeg, BuildArgs(_fallback), _duration, "Đang cắt video (CPU)...", progress, ct);
         }
         return r.ExitCode == 0 ? FixResult.Succeeded("Đã tạo: " + OutputPath) : FixResult.Failed(FfmpegTail.Of(r));
     }
@@ -225,9 +225,13 @@ public sealed class VideoMergeFix : IFix
     private readonly VideoEncoder _encoder;
     private readonly VideoEncoder _fallback;
 
+    private readonly double _totalSeconds;
+
+    /// <param name="totalSeconds">Tổng thời lượng các file (đọc bằng ffprobe) để báo %; 0 = không báo %.</param>
     public VideoMergeFix(string ffmpeg, IEnumerable<string> inputs, bool lossless, IProcessRunner? runner = null,
-        VideoEncoder? encoder = null, int cpuThreads = 0)
+        VideoEncoder? encoder = null, int cpuThreads = 0, double totalSeconds = 0)
     {
+        _totalSeconds = Math.Max(0, totalSeconds);
         _fallback = VideoEncoder.Software(cpuThreads);
         _encoder = encoder ?? _fallback;
         var list = inputs.Select(Path.GetFullPath).ToList();
@@ -285,18 +289,18 @@ public sealed class VideoMergeFix : IFix
         {
             var list = Path.Combine(Path.GetTempPath(), "PCTool-concat-" + Guid.NewGuid().ToString("N") + ".txt");
             await File.WriteAllTextAsync(list, VideoInfo.ConcatListText(_inputs), new UTF8Encoding(false), ct);
-            try { r = await _runner.RunAsync(_ffmpeg, BuildLosslessArgs(list, OutputPath), 7200, ct); }
+            try { r = await FfmpegProgress.RunAsync(_runner, _ffmpeg, BuildLosslessArgs(list, OutputPath), _totalSeconds, "Đang ghép video...", progress, ct); }
             finally { try { File.Delete(list); } catch (IOException) { } }
         }
         else
         {
-            r = await _runner.RunAsync(_ffmpeg, BuildReencodeArgs(), 7200, ct);
+            r = await FfmpegProgress.RunAsync(_runner, _ffmpeg, BuildReencodeArgs(), _totalSeconds, "Đang ghép video...", progress, ct);
             if (r.ExitCode != 0 && _encoder.Hardware)
             {
                 progress.Report($"Mã hóa bằng {_encoder.Title} lỗi, chạy lại bằng CPU...");
                 Logger.Warn($"Mã hóa phần cứng {_encoder.Name} lỗi: {FfmpegTail.Of(r)}");
                 FfmpegTail.DeletePartial(OutputPath);
-                r = await _runner.RunAsync(_ffmpeg, BuildReencodeArgs(_fallback), 7200, ct);
+                r = await FfmpegProgress.RunAsync(_runner, _ffmpeg, BuildReencodeArgs(_fallback), _totalSeconds, "Đang ghép video (CPU)...", progress, ct);
             }
         }
 

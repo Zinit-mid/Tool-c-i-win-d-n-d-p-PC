@@ -176,9 +176,41 @@ public partial class VideoToolView : UserControl
         var exe = VideoInfo.FindFfmpeg();
         if (exe == null) { StatusText.Text = "Chưa cài FFmpeg. Bấm \"Cài FFmpeg\" trước."; return; }
         bool fast = MergeFastBox.IsChecked == true;
+        var paths = MergePaths();
+        if (paths.Count < 2) { StatusText.Text = "Cần ít nhất 2 file để ghép."; return; }
+
+        // Đọc thông tin từng file bằng ffprobe (chỉ đọc): để báo % và để biết ghép nhanh có an toàn không.
+        double total = 0;
+        var probe = VideoProbe.FindFfprobe(exe);
+        if (probe != null)
+        {
+            StatusText.Text = "Đang đọc thông tin các video...";
+            var runner = new ProcessRunner();
+            var infos = new List<(string File, VideoStreamInfo? Info)>();
+            foreach (var p in paths)
+            {
+                VideoStreamInfo? info = null;
+                try { info = await VideoProbe.ReadAsync(runner, probe, p, CancellationToken.None); }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { }
+                infos.Add((p, info));
+            }
+            total = infos.Sum(i => i.Info?.DurationSeconds ?? 0);
+            if (fast && VideoProbe.CopyMergeProblem(infos) is { } why)
+            {
+                var ask = MessageBox.Show(
+                    "Các video không cùng định dạng nên ghép nhanh (không mã hóa lại) có thể bị lỗi hình/tiếng:\n\n" + why +
+                    "\n\nChuyển sang ghép có mã hóa lại? (chậm hơn nhưng chắc chắn xem được)\n\nYes: mã hóa lại   No: vẫn ghép nhanh   Cancel: hủy",
+                    "Ghép video", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning, MessageBoxResult.Yes);
+                if (ask == MessageBoxResult.Cancel) { StatusText.Text = "Đã hủy."; return; }
+                if (ask == MessageBoxResult.Yes) { fast = false; MergeFastBox.IsChecked = false; }
+                Logger.Info("Ghép video: định dạng khác nhau (" + why + "), người dùng chọn " + (fast ? "vẫn ghép nhanh." : "mã hóa lại."));
+            }
+        }
+        else Logger.Info("Không thấy ffprobe.exe cạnh ffmpeg.exe: bỏ qua kiểm tra định dạng và % tiến độ khi ghép.");
+
         var (enc, threads) = fast ? (null, 0) : await PickEncoderAsync(exe);
         VideoMergeFix fix;
-        try { fix = new VideoMergeFix(exe, MergePaths(), fast, null, enc, threads); }
+        try { fix = new VideoMergeFix(exe, paths, fast, null, enc, threads, total); }
         catch (ArgumentException ex) { StatusText.Text = ex.Message; return; }
         await RunFixAsync(fix, fix.OutputPath);
     }

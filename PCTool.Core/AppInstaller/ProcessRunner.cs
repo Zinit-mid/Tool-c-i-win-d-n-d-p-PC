@@ -11,14 +11,26 @@ public interface IProcessRunner
     Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> args, int timeoutSeconds, CancellationToken ct);
 }
 
-public sealed class ProcessRunner : IProcessRunner
+/// <summary>Chạy chương trình và nhận từng dòng đầu ra chuẩn ngay khi có (để báo tiến độ, ví dụ FFmpeg -progress).</summary>
+public interface ILineProcessRunner : IProcessRunner
+{
+    Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> args, int timeoutSeconds, Action<string> onOutputLine, CancellationToken ct);
+}
+
+public sealed class ProcessRunner : ILineProcessRunner
 {
     private readonly IReadOnlyDictionary<string, string>? _env;
 
     /// <param name="environment">Biến môi trường thêm cho tiến trình con (ví dụ giới hạn số luồng của Tesseract).</param>
     public ProcessRunner(IReadOnlyDictionary<string, string>? environment = null) => _env = environment;
 
-    public async Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> args, int timeoutSeconds, CancellationToken ct)
+    public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> args, int timeoutSeconds, CancellationToken ct) =>
+        RunCoreAsync(fileName, args, timeoutSeconds, null, ct);
+
+    public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> args, int timeoutSeconds, Action<string> onOutputLine, CancellationToken ct) =>
+        RunCoreAsync(fileName, args, timeoutSeconds, onOutputLine ?? throw new ArgumentNullException(nameof(onOutputLine)), ct);
+
+    private async Task<ProcessResult> RunCoreAsync(string fileName, IReadOnlyList<string> args, int timeoutSeconds, Action<string>? onLine, CancellationToken ct)
     {
         var psi = new ProcessStartInfo
         {
@@ -37,7 +49,7 @@ public sealed class ProcessRunner : IProcessRunner
             ?? throw new InvalidOperationException($"Không khởi động được {fileName}.");
         PCTool.Core.Perf.ChildProcessPolicy.Apply(process);
 
-        var outTask = process.StandardOutput.ReadToEndAsync();
+        var outTask = onLine == null ? process.StandardOutput.ReadToEndAsync() : ReadLinesAsync(process.StandardOutput, onLine);
         var errTask = process.StandardError.ReadToEndAsync();
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -54,5 +66,17 @@ public sealed class ProcessRunner : IProcessRunner
         }
 
         return new ProcessResult(process.ExitCode, await outTask, await errTask);
+    }
+
+    private static async Task<string> ReadLinesAsync(StreamReader reader, Action<string> onLine)
+    {
+        var sb = new StringBuilder();
+        string? line;
+        while ((line = await reader.ReadLineAsync()) != null)
+        {
+            if (sb.Length < 200_000) sb.AppendLine(line);   // giữ phần đầu cho thông báo lỗi, không phình RAM
+            try { onLine(line); } catch (Exception) { /* lỗi khi báo tiến độ không được làm hỏng việc đang chạy */ }
+        }
+        return sb.ToString();
     }
 }
