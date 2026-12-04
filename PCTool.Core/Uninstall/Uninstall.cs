@@ -41,12 +41,77 @@ foreach ($p in $paths) {
 @($out) | ConvertTo-Json -Compress -Depth 3
 """;
 
+    /// <summary>
+    /// Không truyền <paramref name="run"/>: đọc Registry trực tiếp bằng .NET (nhanh, không phải khởi động PowerShell, vốn tốn
+    /// 0,5–2 giây trên máy yếu). Truyền <paramref name="run"/>: chạy script PowerShell như trước (dùng cho test).
+    /// </summary>
     public static async Task<IReadOnlyList<InstalledProgram>> RunAsync(ScriptRunner? run, CancellationToken ct)
     {
-        run ??= (s, c) => PowerShellRunner.RunAsync(s, c);
+        if (run == null)
+        {
+            try { return await Task.Run(() => ReadRegistry(ct), ct); }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            {
+                Logger.Warn("Đọc Registry trực tiếp lỗi, chuyển sang PowerShell: " + ex.Message);
+                run = (s, c) => PowerShellRunner.RunAsync(s, c);
+            }
+        }
         var r = await run(Script, ct);
         if (r.ExitCode != 0) throw new InvalidOperationException("Không đọc được danh sách chương trình: " + r.Error.Trim());
         return Parse(r.Output);
+    }
+
+    private static readonly (Microsoft.Win32.RegistryHive Hive, string Name, bool Wow, string Path)[] Roots =
+    {
+        (Microsoft.Win32.RegistryHive.LocalMachine, "HKLM", false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (Microsoft.Win32.RegistryHive.LocalMachine, "HKLM", true, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (Microsoft.Win32.RegistryHive.CurrentUser, "HKCU", false, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+    };
+
+    /// <summary>Đọc 3 nhánh Uninstall giống hệt script, bằng Microsoft.Win32.Registry (CHỈ ĐỌC).</summary>
+    public static IReadOnlyList<InstalledProgram> ReadRegistry(CancellationToken ct)
+    {
+        var list = new List<InstalledProgram>();
+        foreach (var (hive, name, wow, path) in Roots)
+        {
+            using var baseKey = Microsoft.Win32.RegistryKey.OpenBaseKey(hive, Microsoft.Win32.RegistryView.Registry64);
+            using var root = baseKey.OpenSubKey(path, writable: false);
+            if (root == null) continue;
+            foreach (var sub in root.GetSubKeyNames())
+            {
+                ct.ThrowIfCancellationRequested();
+                try
+                {
+                    using var k = root.OpenSubKey(sub, writable: false);
+                    if (k == null) continue;
+                    var p = FromValues(name, wow, sub, v => k.GetValue(v));
+                    if (p != null) list.Add(p);
+                }
+                catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+            }
+        }
+        return list.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Đổi giá trị Registry của một khóa thành <see cref="InstalledProgram"/>, cùng quy tắc với script và <see cref="Parse"/>.</summary>
+    public static InstalledProgram? FromValues(string hive, bool wow, string key, Func<string, object?> get)
+    {
+        string S(string n) => get(n) switch { string s => s, null => "", var o => Convert.ToString(o, CultureInfo.InvariantCulture) ?? "" };
+        bool IsOne(string n) => get(n) switch { int i => i == 1, long l => l == 1, string s => s.Trim() == "1", _ => false };
+        long L(string n) => get(n) switch
+        {
+            int i => (uint)i,
+            long l => l,
+            string s when long.TryParse(s.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var x) => x,
+            _ => 0
+        };
+
+        var name = S("DisplayName").Trim();
+        if (name.Length == 0 || key.Length == 0) return null;
+        return new InstalledProgram(hive, wow, key, name, S("DisplayVersion"), S("Publisher"),
+            S("UninstallString").Trim(), S("QuietUninstallString").Trim(), S("InstallLocation").Trim().Trim('"'),
+            L("EstimatedSize"), IsOne("SystemComponent"), S("ParentKeyName"), IsOne("WindowsInstaller"),
+            S("DisplayIcon").Trim(), S("InstallDate").Trim());
     }
 
     public static IReadOnlyList<InstalledProgram> Parse(string json)

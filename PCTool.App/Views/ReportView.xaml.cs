@@ -41,11 +41,21 @@ public partial class ReportView : UserControl
         StatusText.Text = "Đang thu thập thông tin (có thể mất 1 phút)...";
         try
         {
-            using var perf = PCTool.Core.Perf.PerfTimer.Start("Báo cáo máy (4 phần, chạy lần lượt)");
-            var hw = await Try(() => new WmiHardwareReader().ReadAsync(CancellationToken.None));
-            var drv = await Try(() => DriverScanner.ScanAsync(null, CancellationToken.None));
-            var lic = await Try(() => LicenseChecker.ReadAsync(null, CancellationToken.None));
-            var st = await Try(() => StartupScanner.ScanAsync(null, CancellationToken.None));
+            // 4 phần độc lập: chạy cùng lúc (máy yếu: 2 phần một lúc). Thông số phần cứng dùng lại nếu vừa đọc trong 10 phút.
+            var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
+            using var gate = new SemaphoreSlim(plan.LowEnd ? 2 : 4);
+            async Task<T?> Part<T>(Func<Task<T>> f) where T : class
+            {
+                await gate.WaitAsync();
+                try { return await Try(() => Task.Run(f)); } finally { gate.Release(); }
+            }
+            using var perf = PCTool.Core.Perf.PerfTimer.Start($"Báo cáo máy (4 phần, {(plan.LowEnd ? 2 : 4)} phần cùng lúc)");
+            var hwT = Part(() => HardwareReportCache.GetAsync(c => new WmiHardwareReader().ReadAsync(c), CancellationToken.None));
+            var drvT = Part(() => DriverScanner.ScanAsync(null, CancellationToken.None));
+            var licT = Part(() => LicenseChecker.ReadAsync(null, CancellationToken.None));
+            var stT = Part(() => StartupScanner.ScanAsync(null, CancellationToken.None));
+            await Task.WhenAll(hwT, drvT, licT, stT);
+            var hw = hwT.Result; var drv = drvT.Result; var lic = licT.Result; var st = stT.Result;
             List<string>? tail = null;
             try { tail = Logger.Tail(30).ToList(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             OutBox.Text = MachineReport.Build(DateTimeOffset.Now, hw?.ToText() ?? "", drv, lic, st, tail);

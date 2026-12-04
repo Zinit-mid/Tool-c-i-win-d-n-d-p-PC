@@ -39,7 +39,9 @@ public partial class DiskUsageView : UserControl
         {
             var ct = _cts.Token;
             using var perf = PCTool.Core.Perf.PerfTimer.Start("Xem dung lượng ổ");
-            var res = await Task.Run(() => DiskUsage.Scan(root, ct));
+            var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
+            var progress = new Progress<string>(m => StatusText.Text = m);
+            var res = await Task.Run(() => DiskUsage.Scan(root, ct, workers: plan.IoWorkers, progress: progress));
             long total = res.Sum(x => x.Bytes);
             Grid.ItemsSource = res.Select(x => new Row(x, total)).ToList();
             StatusText.Text = $"Xong. Tổng các mục hiển thị: {HardwareReport.FormatBytes(total)}.";

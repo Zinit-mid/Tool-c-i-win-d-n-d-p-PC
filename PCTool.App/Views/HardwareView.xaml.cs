@@ -28,6 +28,7 @@ public partial class HardwareView : UserControl
         {
             using var perf = PCTool.Core.Perf.PerfTimer.Start("Đọc thông số phần cứng");
             var report = await new WmiHardwareReader().ReadAsync(CancellationToken.None);
+            HardwareReportCache.Store(report, DateTimeOffset.Now);
             var findings = HardwareAnalyzer.Analyze(report, DateTimeOffset.Now);
 
             SpecsBox.Text = report.ToText();

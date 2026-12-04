@@ -76,15 +76,23 @@ public static class FolderNames
     public const string Prefix = "_PCTool_";
 }
 
-/// <summary>Tìm file trùng nội dung (cùng dung lượng, rồi so SHA256). Chỉ ĐỌC.</summary>
+/// <summary>
+/// Tìm file trùng nội dung. Chỉ ĐỌC. Lọc 3 tầng để đỡ đọc đĩa: cùng dung lượng → giống 64 KB đầu + 64 KB cuối
+/// → mới băm SHA256 toàn bộ. Nhờ vậy hai video cùng dung lượng nhưng khác nhau không phải đọc hết cả hai.
+/// </summary>
 public static class DuplicateScanner
 {
     public const long MinBytes = 1024;      // bỏ qua file nhỏ hơn 1 KB cho đỡ nhiễu
     public const int MaxFiles = 100_000;
+    public const int QuickChunk = 64 * 1024;
 
-    public static IReadOnlyList<DuplicateGroup> Scan(string root, CancellationToken ct, Func<string, string>? hash = null)
+    /// <param name="hash">Băm toàn bộ file (mặc định SHA256).</param>
+    /// <param name="quick">Băm nhanh đầu + cuối file. Mặc định chỉ dùng khi không truyền <paramref name="hash"/> riêng.</param>
+    /// <param name="progress">Báo tiến độ dạng chữ (theo lô, không phải từng file).</param>
+    public static IReadOnlyList<DuplicateGroup> Scan(string root, CancellationToken ct, Func<string, string>? hash = null,
+        Func<string, string>? quick = null, IProgress<string>? progress = null)
     {
-        hash ??= Sha256;
+        if (hash == null) { hash = Sha256; quick ??= QuickHash; }
         var all = new List<FileEntry>();
         var stack = new Stack<string>();
         stack.Push(root);
@@ -105,6 +113,7 @@ public static class DuplicateScanner
                     if ((f.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
                     if (f.Length < MinBytes) continue;
                     all.Add(new FileEntry(f.FullName, f.Length, f.CreationTimeUtc, f.LastWriteTimeUtc));
+                    if (all.Count % 2000 == 0) progress?.Report($"Đã liệt kê {all.Count} file...");
                     if (all.Count >= MaxFiles) goto done;
                 }
             }
@@ -113,10 +122,26 @@ public static class DuplicateScanner
         done:
 
         var groups = new List<DuplicateGroup>();
-        foreach (var bySize in all.GroupBy(f => f.Length).Where(g => g.Count() > 1))
+        var sizeGroups = all.GroupBy(f => f.Length).Where(g => g.Count() > 1).ToList();
+        int done2 = 0;
+        foreach (var bySize in sizeGroups)
         {
+            if (++done2 % 50 == 0) progress?.Report($"Đang so nội dung: {done2}/{sizeGroups.Count} nhóm cùng dung lượng...");
+            IEnumerable<FileEntry> candidates = bySize;
+            if (quick != null && bySize.Key > 2L * QuickChunk)
+            {
+                var q = new List<(string h, FileEntry f)>();
+                foreach (var f in bySize)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    try { q.Add((quick(f.Path), f)); }
+                    catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { }
+                }
+                candidates = q.GroupBy(x => x.h).Where(g => g.Count() > 1).SelectMany(g => g.Select(x => x.f)).ToList();
+            }
+
             var hashed = new List<(string h, FileEntry f)>();
-            foreach (var f in bySize)
+            foreach (var f in candidates)
             {
                 ct.ThrowIfCancellationRequested();
                 try { hashed.Add((hash(f.Path), f)); }
@@ -131,6 +156,24 @@ public static class DuplicateScanner
             }
         }
         return groups.OrderByDescending(g => g.WastedBytes).ThenBy(g => g.Hash, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>Băm nhanh: SHA256 của 64 KB đầu + 64 KB cuối file. Hai file khác kết quả chắc chắn khác nhau.</summary>
+    public static string QuickHash(string path)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.RandomAccess);
+        var buf = new byte[2 * QuickChunk];
+        int n = ReadFull(fs, buf, 0, QuickChunk);
+        if (fs.Length > 2L * QuickChunk) fs.Seek(-QuickChunk, SeekOrigin.End);
+        n += ReadFull(fs, buf, n, QuickChunk);
+        return Convert.ToHexString(SHA256.HashData(buf.AsSpan(0, n)));
+    }
+
+    private static int ReadFull(Stream s, byte[] buf, int offset, int count)
+    {
+        int total = 0, r;
+        while (total < count && (r = s.Read(buf, offset + total, count - total)) > 0) total += r;
+        return total;
     }
 
     public static string Sha256(string path)

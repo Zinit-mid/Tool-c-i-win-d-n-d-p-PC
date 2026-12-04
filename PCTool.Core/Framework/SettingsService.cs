@@ -19,6 +19,9 @@ public sealed class SettingsData
     public int DefenderOffMinutes { get; set; } = 30;
     public int LogRetentionDays { get; set; } = 30;
 
+    /// <summary>Chế độ máy yếu: "auto" (tự bật khi máy xếp hạng Yếu), "on" (luôn bật), "off" (tắt).</summary>
+    public string LowEndMode { get; set; } = "auto";
+
     /// <summary>Luôn true: không cho tắt hộp xác nhận (an toàn cho người nhà).</summary>
     public bool ConfirmBeforeFix { get; set; } = true;
 
@@ -29,6 +32,7 @@ public sealed class SettingsData
         if (LogRetentionDays is < 7 or > 365) LogRetentionDays = 30;
         ConfirmBeforeFix = true;
         BackupRoot ??= "";
+        if (LowEndMode is not ("auto" or "on" or "off")) LowEndMode = "auto";
         return this;
     }
 }
@@ -72,6 +76,7 @@ public sealed class SettingsService
     public bool SafeMode { get { lock (_lock) return _data.SafeMode; } }
     public bool DryRunDefault { get { lock (_lock) return _data.DryRunDefault; } }
     public int DefenderOffMinutes { get { lock (_lock) return _data.DefenderOffMinutes; } }
+    public string LowEndMode { get { lock (_lock) return _data.LowEndMode; } }
 
     /// <summary>
     /// Tạo tùy chọn chạy cho <see cref="FixExecutor"/> từ cài đặt hiện tại. Mọi màn hình dùng hàm này
@@ -86,6 +91,7 @@ public sealed class SettingsService
 
     public bool SetSafeMode(bool on) => Update(d => d.SafeMode = on);
     public bool SetDryRunDefault(bool on) => Update(d => d.DryRunDefault = on);
+    public bool SetLowEndMode(string mode) => Update(d => d.LowEndMode = mode);
 
     /// <summary>Trả về false nếu không ghi được (file chỉ đọc hoặc lỗi ổ đĩa). Giá trị trong bộ nhớ vẫn đổi để phiên này an toàn.</summary>
     private bool Update(Action<SettingsData> change)

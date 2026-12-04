@@ -63,7 +63,8 @@ public partial class FolderCleanupView : UserControl
         using var perf = PCTool.Core.Perf.PerfTimer.Start("Quét file trùng");
         try
         {
-            var groups = await Task.Run(() => DuplicateScanner.Scan(folder, ct), ct);
+            var progress = new Progress<string>(m => StatusText.Text = m);
+            var groups = await Task.Run(() => DuplicateScanner.Scan(folder, ct, progress: progress), ct);
             perf.Note($"{groups.Count} nhóm trùng");
             _groups = groups; _scannedFolder = folder;
             var sb = new StringBuilder();

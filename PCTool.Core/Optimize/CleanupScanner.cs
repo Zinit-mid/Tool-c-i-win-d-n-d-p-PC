@@ -139,9 +139,10 @@ public static class CleanupScanner
         }
         else
         {
+            // Dung lượng lấy ngay lúc duyệt thư mục, không đọc lại thông tin từng file (đỡ một lần đụng đĩa mỗi file).
             foreach (var file in EnumerateFiles(item, ct))
             {
-                try { size += new FileInfo(file).Length; count++; }
+                try { size += file.Length; count++; }
                 catch { /* bỏ qua file không đọc được */ }
             }
         }
@@ -173,12 +174,13 @@ public static class CleanupScanner
             return result;
         }
 
-        foreach (var file in EnumerateFiles(item, ct))
+        foreach (var info in EnumerateFiles(item, ct))
         {
             ct.ThrowIfCancellationRequested();
+            var file = info.FullName;
             try
             {
-                long len = new FileInfo(file).Length;
+                long len = info.Length;
                 if (dryRun)
                 {
                     // Chỉ ghi vài file đầu: ghi từng file (có khi hàng vạn) làm đơ app trên máy yếu.
@@ -213,7 +215,7 @@ public static class CleanupScanner
         return result;
     }
 
-    private static IEnumerable<string> EnumerateFiles(CleanupItem item, CancellationToken ct)
+    private static IEnumerable<FileInfo> EnumerateFiles(CleanupItem item, CancellationToken ct)
     {
         bool thumbOnly = item.Name.StartsWith("Ảnh thu nhỏ", StringComparison.Ordinal);
 
@@ -228,10 +230,10 @@ public static class CleanupScanner
                 AttributesToSkip = FileAttributes.ReparsePoint // không đi theo symlink/junction
             };
 
-            IEnumerable<string> files;
+            IEnumerable<FileInfo> files;
             try
             {
-                files = Directory.EnumerateFiles(root, thumbOnly ? "*cache_*.db" : "*", options);
+                files = new DirectoryInfo(root).EnumerateFiles(thumbOnly ? "*cache_*.db" : "*", options);
             }
             catch { continue; }
 

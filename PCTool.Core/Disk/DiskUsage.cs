@@ -38,7 +38,9 @@ public static class DiskUsage
     }
 
     /// <summary>Dung lượng từng thư mục con trực tiếp (và gộp file nằm thẳng ở gốc), sắp xếp lớn nhất trước.</summary>
-    public static IReadOnlyList<FolderSize> Scan(string root, CancellationToken ct, int top = 40)
+    /// <param name="workers">Số thư mục con quét cùng lúc: 1 cho HDD/máy yếu, nhiều hơn cho SSD.</param>
+    /// <param name="progress">Báo tên thư mục con vừa quét xong.</param>
+    public static IReadOnlyList<FolderSize> Scan(string root, CancellationToken ct, int top = 40, int workers = 1, IProgress<string>? progress = null)
     {
         var err = CheckRoot(root);
         if (err != null) throw new ArgumentException(err, nameof(root));
@@ -47,11 +49,15 @@ public static class DiskUsage
         var list = new List<FolderSize>();
 
         var opt = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-        foreach (var d in di.EnumerateDirectories("*", opt))
+        var dirs = di.EnumerateDirectories("*", opt).ToList();
+        int done = 0;
+        var po = new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(workers, 1, 8), CancellationToken = ct };
+        Parallel.ForEach(dirs, po, d =>
         {
-            ct.ThrowIfCancellationRequested();
-            list.Add(new FolderSize(d.Name, d.FullName, SizeOf(d.FullName, ct), true));
-        }
+            var item = new FolderSize(d.Name, d.FullName, SizeOf(d.FullName, ct), true);
+            lock (list) list.Add(item);
+            progress?.Report($"Đã quét {Interlocked.Increment(ref done)}/{dirs.Count}: {d.Name}");
+        });
         long files = 0;
         foreach (var f in di.EnumerateFiles("*", opt))
             try { files += f.Length; } catch (IOException) { }
