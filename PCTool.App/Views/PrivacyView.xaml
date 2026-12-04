@@ -1,0 +1,46 @@
+<UserControl x:Class="PCTool.Views.PrivacyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16">
+            <TextBlock Text="Quyền riêng tư &amp; chặn quảng cáo" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Foreground="Gray" Margin="0,4,0,10" TextWrapping="Wrap"
+                       Text="Tắt bớt theo dõi, quảng cáo và gợi ý của Windows. Mỗi mục trả về mặc định được. PCTool CỐ Ý không đụng Defender, tường lửa, UAC, SmartScreen hay Windows Update. Danh sách lấy từ Win11Debloat và Sophia Script (giấy phép MIT)." />
+
+            <GroupBox Header="1. Thiết lập Windows" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button Content="Đọc trạng thái" Width="120" Height="28" Margin="0,0,8,0" Click="ReadTweaks_Click" />
+                        <Button Content="Chọn hết" Width="90" Height="28" Margin="0,0,8,0" Click="SelectAll_Click" />
+                        <Button Content="Bỏ chọn" Width="90" Height="28" Click="SelectNone_Click" />
+                    </WrapPanel>
+                    <StackPanel x:Name="TweakRows" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="Áp dụng mục đã tick" Width="170" Height="32" Margin="0,0,8,0" Style="{StaticResource PrimaryButton}" Click="ApplyTweaks_Click" />
+                        <Button Content="Trả về mặc định mục đã tick" Width="210" Height="32" Margin="0,0,8,0" Click="RevertTweaks_Click" />
+                        <Button Content="Khởi động lại Explorer" Width="170" Height="32" Click="RestartExplorer_Click"
+                                ToolTip="Thanh taskbar và cửa sổ thư mục sẽ tắt rồi hiện lại sau vài giây" />
+                    </WrapPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="2. Chặn qua file hosts (nâng cao, tắt sẵn)" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Foreground="#FF9A3412"
+                               Text="Có rủi ro: Windows Defender có thể báo &quot;HostsFileHijack&quot; và tự trả file hosts về; vài trang hoặc dịch vụ có thể không vào được. Chỉ bật khi bạn hiểu điều này. Bấm &quot;Bỏ chặn&quot; để trả lại như cũ (file hosts gốc cũng được sao lưu)." />
+                    <StackPanel x:Name="HostsRows" />
+                    <TextBlock x:Name="HostsState" Margin="0,4,0,6" Foreground="Gray" Text="(chưa đọc)" />
+                    <WrapPanel>
+                        <Button Content="Đọc trạng thái" Width="120" Height="30" Margin="0,0,8,0" Click="ReadHosts_Click" />
+                        <Button Content="Chặn danh sách đã tick" Width="180" Height="30" Margin="0,0,8,0" Click="Block_Click" />
+                        <Button Content="Bỏ chặn" Width="100" Height="30" Click="Unblock_Click" />
+                    </WrapPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <CheckBox x:Name="DryRunBox" Content="Chạy thử (không thay đổi gì)" IsChecked="True" Margin="0,0,0,8" />
+            <ProgressBar x:Name="Progress" Height="8" />
+            <TextBlock x:Name="StatusText" Margin="0,6,0,0" Foreground="Gray" TextWrapping="Wrap" Text="Sẵn sàng." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

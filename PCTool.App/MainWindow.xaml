@@ -79,6 +79,9 @@
             <TabItem Header="Phân vùng ổ cứng" Tag="{x:Type views:PartitionsView}" />
             <TabItem Header="Cài nhanh ứng dụng" Tag="{x:Type views:AppInstallerView}" />
             <TabItem Header="Thiết lập Windows" Tag="{x:Type views:TweaksView}" />
+            <TabItem Header="Quyền riêng tư &amp; chặn quảng cáo" Tag="{x:Type views:PrivacyView}" />
+            <TabItem Header="Thu nhỏ ảnh hàng loạt" Tag="{x:Type views:ImageResizeView}" />
+            <TabItem Header="Đo tốc độ ổ cứng" Tag="{x:Type views:DiskSpeedView}" />
             <TabItem Header="Tiện ích khác" Tag="{x:Type views:ToolsView}" />
             <TabItem Header="Cắt / ghép video" Tag="{x:Type views:VideoToolView}" />
             <TabItem Header="Tạo USB cài Windows" Tag="{x:Type views:ReinstallView}" />
