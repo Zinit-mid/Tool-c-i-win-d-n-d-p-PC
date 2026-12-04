@@ -135,7 +135,7 @@ public sealed class StubbornMoveToTrashFix : IFix
     {
         $"Lấy quyền sở hữu {Path} rồi CHUYỂN nó vào %ProgramData%\\PCTool\\trash\\<ngày giờ> (kèm file ghi vị trí cũ)",
         "Chưa xóa hẳn: bạn có thể chép lại từ thùng. Chỉ khi bấm \"Dọn thùng PCTool\" mới xóa thật",
-        "Nếu file đang được chương trình khác dùng thì sẽ báo lỗi; hãy đóng chương trình đó (PCTool không tự tắt)",
+        "Nếu file đang được chương trình khác dùng thì sẽ báo lỗi; bấm \"Tìm app đang giữ\" ở trên để xem và đóng app đó",
         "Nếu thùng và file khác ổ đĩa thì phải chép sang rồi mới bỏ bản gốc, có thể lâu"
     };
     public bool RequiresRestorePoint => false;

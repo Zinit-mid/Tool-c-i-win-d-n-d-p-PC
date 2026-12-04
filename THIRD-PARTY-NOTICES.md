@@ -31,6 +31,7 @@ Copyright (c) 2005-2025 empira Software GmbH, Troisdorf (Cologne Area), Germany.
 | Win11Debloat (Raphire) | MIT | Danh sách tên gói app rác cài sẵn (bản `Config/Apps.json`, chỉ các app chọn sẵn và đánh giá "safe"; đã bỏ bớt vài app) | `PCTool.Core/Uninstall/BloatCatalog.cs` |
 
 Ý tưởng tham khảo, không chép code: Autoruns (Sysinternals) cho các nơi app tự chạy khi bật máy.
+Ý tưởng tham khảo, không chép code: File Locksmith trong Microsoft PowerToys (MIT, https://github.com/microsoft/PowerToys) cho cách dùng Restart Manager tìm app đang giữ file (`PCTool.Core/Stubborn/FileLockers.cs`).
 
 ## MIT License (Win11Debloat)
 Copyright (c) 2020 Raphire (https://github.com/Raphire)

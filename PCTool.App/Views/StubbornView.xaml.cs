@@ -24,7 +24,8 @@ public partial class StubbornView : UserControl
 
     private void SetBusy(bool busy)
     {
-        foreach (var b in new[] { GrantButton, MoveButton, TrashButton }) b.IsEnabled = !busy;
+        foreach (var b in new[] { GrantButton, MoveButton, TrashButton, FindLockersButton }) b.IsEnabled = !busy;
+        CloseLockerButton.IsEnabled = KillLockerButton.IsEnabled = !busy && LockersList.SelectedItem != null;
         Progress.IsIndeterminate = busy;
     }
 
@@ -72,6 +73,43 @@ public partial class StubbornView : UserControl
             Logger.Error($"{fix.Title} lỗi: {ex}");
         }
         finally { SetBusy(false); }
+    }
+
+    private async void FindLockersButton_Click(object sender, RoutedEventArgs e)
+    {
+        var path = PathBox.Text.Trim();
+        SetBusy(true);
+        LockersList.ItemsSource = null;
+        StatusText.Text = "Đang tìm app đang giữ file...";
+        try
+        {
+            FileLockScan scan;
+            using (PCTool.Core.Perf.PerfTimer.Start("Tìm app đang giữ file"))
+                scan = await Task.Run(() => FileLockers.Find(path));
+            LockersList.ItemsSource = scan.Lockers;
+            var more = scan.Truncated ? $" (chỉ kiểm tra {scan.FilesChecked} file đầu)" : "";
+            StatusText.Text = scan.Lockers.Count == 0
+                ? $"Không có app nào đang giữ{more}. Nếu vẫn không xóa được thì thường do thiếu quyền: dùng mục 1 hoặc 2 bên dưới."
+                : $"Có {scan.Lockers.Count} app đang giữ{more}. Chọn một app rồi bấm Đóng app (lưu việc đang làm trước).";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            StatusText.Text = "Chưa tìm được: " + ex.Message;
+        }
+        finally { SetBusy(false); }
+    }
+
+    private void LockersList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        CloseLockerButton.IsEnabled = KillLockerButton.IsEnabled = LockersList.SelectedItem != null;
+
+    private async void CloseLockerButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (LockersList.SelectedItem is FileLocker l) await RunFix(() => new CloseLockerFix(l, force: false));
+    }
+
+    private async void KillLockerButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (LockersList.SelectedItem is FileLocker l) await RunFix(() => new CloseLockerFix(l, force: true));
     }
 
     private async void GrantButton_Click(object sender, RoutedEventArgs e) =>

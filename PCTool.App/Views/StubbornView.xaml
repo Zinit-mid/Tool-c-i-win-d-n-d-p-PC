@@ -14,6 +14,19 @@
             </DockPanel>
             <CheckBox x:Name="DryRunBox" Content="Chạy thử (không thay đổi gì)" IsChecked="True" Margin="0,0,0,8" />
 
+            <GroupBox Header="Không xóa được vì đang có app mở file? Tìm app đó" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Foreground="Gray" Margin="0,0,0,6" TextWrapping="Wrap"
+                               Text="Chỉ xem, không đổi gì. Thư mục lớn chỉ kiểm tra 5.000 file đầu. PCTool không đóng dịch vụ, File Explorer hay thành phần của Windows." />
+                    <WrapPanel Margin="0,0,0,6">
+                        <Button x:Name="FindLockersButton" Content="Tìm app đang giữ" Width="140" Height="30" Margin="0,0,10,0" Click="FindLockersButton_Click" />
+                        <Button x:Name="CloseLockerButton" Content="Đóng app" Width="100" Height="30" Margin="0,0,10,0" Click="CloseLockerButton_Click" IsEnabled="False" />
+                        <Button x:Name="KillLockerButton" Content="Buộc tắt" Width="100" Height="30" Click="KillLockerButton_Click" IsEnabled="False" />
+                    </WrapPanel>
+                    <ListBox x:Name="LockersList" MaxHeight="160" DisplayMemberPath="Display" SelectionChanged="LockersList_SelectionChanged" />
+                </StackPanel>
+            </GroupBox>
+
             <GroupBox Header="1. Cấp lại toàn quyền (lưu quyền cũ trước)" Padding="10" Margin="0,0,0,8">
                 <WrapPanel>
                     <TextBlock Text="Gõ mã CAP QUYEN:" VerticalAlignment="Center" Margin="0,0,6,0" />
