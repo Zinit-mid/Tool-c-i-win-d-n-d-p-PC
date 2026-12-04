@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Đo trước/sau trên máy Windows của GitHub Actions. Không nằm trong PCTool.sln, không đóng gói vào PCTool.exe. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>PCTool.Bench</AssemblyName>
+    <RootNamespace>PCTool.Bench</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PCTool.Core\PCTool.Core.csproj" />
+  </ItemGroup>
+
+</Project>

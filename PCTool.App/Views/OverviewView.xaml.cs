@@ -71,8 +71,11 @@ public partial class OverviewView : UserControl
             var progress = new Progress<ScanProgress>(p => StatusText.Text = $"({p.Index + 1}/{p.Total}) {p.CheckName}...");
             var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
             int parallel = plan.LowEnd ? 1 : Math.Clamp(plan.CpuWorkers, 1, 3);
-            using var perf = PCTool.Core.Perf.PerfTimer.Start($"Quét lỗi máy (tổng, {parallel} phép cùng lúc)");
-            var report = await ScanRunner.RunAsync(BuildChecks(), progress, _cts.Token, parallel);
+            // Máy yếu: gộp các phép dùng PowerShell vào một lần chạy (đỡ khởi động powershell.exe nhiều lần).
+            // Máy khỏe: chạy 2–3 phép cùng lúc.
+            var checks = plan.LowEnd ? ScriptBatch.Wrap(BuildChecks()) : BuildChecks();
+            using var perf = PCTool.Core.Perf.PerfTimer.Start($"Quét lỗi máy (tổng, {(plan.LowEnd ? "gộp script" : parallel + " phép cùng lúc")})");
+            var report = await ScanRunner.RunAsync(checks, progress, _cts.Token, parallel);
             _report = report;
             FindingsGrid.ItemsSource = report.Findings.Select(f => new Row(f)).ToList();
 

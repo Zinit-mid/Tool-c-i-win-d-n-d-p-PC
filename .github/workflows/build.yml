@@ -31,6 +31,11 @@ jobs:
       - name: Test
         run: dotnet test PCTool.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx"
 
+      - name: Đo trước/sau (chỉ báo, không chặn)
+        run: dotnet run --project PCTool.Bench/PCTool.Bench.csproj -c Release
+        continue-on-error: true
+        timeout-minutes: 10
+
       - name: Kiểm tra định dạng code (chỉ báo, chưa chặn)
         run: dotnet format PCTool.sln --verify-no-changes --no-restore
         continue-on-error: true

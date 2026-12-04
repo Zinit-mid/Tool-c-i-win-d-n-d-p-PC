@@ -69,6 +69,110 @@ public abstract class ScriptCheck : ICheck
         var r = await _run(Script, ct);
         return Analyze(Js.Root(r.Output));
     }
+
+    /// <summary>Script chỉ-đọc của phép kiểm tra (để <see cref="ScriptBatch"/> gộp nhiều phép vào một lần chạy PowerShell).</summary>
+    public string ScriptForBatch => Script;
+
+    /// <summary>Phân tích phần đầu ra của riêng phép kiểm tra này.</summary>
+    public IReadOnlyList<Finding> AnalyzeOutput(string output) => Analyze(Js.Root(output));
+}
+
+/// <summary>
+/// Gộp nhiều <see cref="ScriptCheck"/> vào MỘT lần chạy PowerShell (mỗi lần khởi động powershell.exe tốn 0,5–2 giây trên máy yếu).
+/// Mỗi script chạy trong khối riêng, đầu ra được đánh dấu đầu/cuối rồi tách lại cho đúng phép kiểm tra.
+/// Một phép lỗi không làm hỏng các phép khác. Các phép không phải ScriptCheck giữ nguyên.
+/// </summary>
+public sealed class ScriptBatch
+{
+    public const string BeginMark = "###PCTOOL-BEGIN-";
+    public const string EndMark = "###PCTOOL-END-";
+
+    private readonly IReadOnlyList<ScriptCheck> _checks;
+    private readonly ScriptRunner _run;
+    private readonly object _gate = new();
+    private Task<IReadOnlyDictionary<int, string>>? _task;
+
+    private ScriptBatch(IReadOnlyList<ScriptCheck> checks, ScriptRunner run)
+    {
+        _checks = checks;
+        _run = run;
+    }
+
+    /// <summary>Thay các ScriptCheck trong danh sách bằng bản chạy chung (giữ nguyên thứ tự, Id, tên). Ít hơn 2 ScriptCheck thì trả nguyên danh sách.</summary>
+    public static IReadOnlyList<ICheck> Wrap(IReadOnlyList<ICheck> checks, ScriptRunner? run = null)
+    {
+        var scripts = checks.OfType<ScriptCheck>().ToList();
+        if (scripts.Count < 2) return checks;
+        var batch = new ScriptBatch(scripts, run ?? ((s, ct) => PowerShellRunner.RunAsync(s, ct, 60 * scripts.Count)));
+        return checks.Select(c => c is ScriptCheck sc ? new Member(batch, scripts.IndexOf(sc), sc) : c).ToList();
+    }
+
+    public static string BuildScript(IReadOnlyList<string> scripts)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < scripts.Count; i++)
+        {
+            sb.AppendLine($"Write-Output '{BeginMark}{i}###'");
+            sb.AppendLine("try { & {");
+            sb.AppendLine(scripts[i]);
+            sb.AppendLine("} } catch { }");
+            sb.AppendLine($"Write-Output '{EndMark}{i}###'");
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Tách đầu ra theo dấu đầu/cuối. Phần thiếu dấu cuối (script bị dừng giữa chừng) thì bỏ.</summary>
+    public static IReadOnlyDictionary<int, string> Split(string output)
+    {
+        var result = new Dictionary<int, string>();
+        int? current = null;
+        var sb = new System.Text.StringBuilder();
+        foreach (var raw in (output ?? "").Split('\n'))
+        {
+            var line = raw.TrimEnd('\r');
+            if (line.StartsWith(BeginMark, StringComparison.Ordinal) && int.TryParse(line.AsSpan(BeginMark.Length).TrimEnd('#'), out var b))
+            { current = b; sb.Clear(); continue; }
+            if (line.StartsWith(EndMark, StringComparison.Ordinal) && int.TryParse(line.AsSpan(EndMark.Length).TrimEnd('#'), out var e))
+            {
+                if (current == e) result[e] = sb.ToString().Trim();
+                current = null; sb.Clear();
+                continue;
+            }
+            if (current != null) sb.AppendLine(line);
+        }
+        return result;
+    }
+
+    private Task<IReadOnlyDictionary<int, string>> RunOnceAsync(CancellationToken ct)
+    {
+        lock (_gate) return _task ??= RunCoreAsync(ct);
+    }
+
+    private async Task<IReadOnlyDictionary<int, string>> RunCoreAsync(CancellationToken ct)
+    {
+        var r = await _run(BuildScript(_checks.Select(c => c.ScriptForBatch).ToList()), ct);
+        return Split(r.Output);
+    }
+
+    private sealed class Member : ICheck
+    {
+        private readonly ScriptBatch _batch;
+        private readonly int _index;
+        private readonly ScriptCheck _inner;
+
+        public Member(ScriptBatch batch, int index, ScriptCheck inner) { _batch = batch; _index = index; _inner = inner; }
+
+        public string Id => _inner.Id;
+        public string Name => _inner.Name;
+
+        public async Task<IReadOnlyList<Finding>> RunAsync(CancellationToken ct)
+        {
+            var parts = await _batch.RunOnceAsync(ct);
+            if (!parts.TryGetValue(_index, out var output))
+                throw new InvalidOperationException("Không đọc được dữ liệu từ máy (phần kiểm tra này không trả kết quả).");
+            return _inner.AnalyzeOutput(output);
+        }
+    }
 }
 
 // ====================================================================== Máy chậm: RAM / CPU
