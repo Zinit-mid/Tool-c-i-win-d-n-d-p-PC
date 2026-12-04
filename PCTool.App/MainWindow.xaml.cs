@@ -8,6 +8,7 @@ namespace PCTool;
 public partial class MainWindow : Window
 {
     private UpdateInfo? _update;
+    private Velopack.UpdateInfo? _vpUpdate;   // bản thử Velopack
     private bool _updating;
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _pendingLog = new();
     private readonly System.Windows.Threading.DispatcherTimer _logTimer;
@@ -256,6 +257,17 @@ public partial class MainWindow : Window
         UpdateText.Text = "Đang kiểm tra cập nhật...";
         try
         {
+            if (VelopackUpdater.IsActive)
+            {
+                var vp = await VelopackUpdater.CheckAsync();
+                _vpUpdate = vp;
+                InstallUpdateButton.Visibility = vp == null ? Visibility.Collapsed : Visibility.Visible;
+                UpdateText.Text = vp == null
+                    ? $"Phiên bản {UpdateService.CurrentVersion} (mới nhất, {VelopackUpdater.Mode})"
+                    : $"Phiên bản {UpdateService.CurrentVersion} - có bản mới {vp.TargetFullRelease.Version}";
+                if (vp != null) Logger.Info($"Velopack: có bản mới {vp.TargetFullRelease.Version}.");
+                return;
+            }
             var info = await UpdateService.CheckAsync(CancellationToken.None);
             if (info == null)
             {
@@ -285,6 +297,7 @@ public partial class MainWindow : Window
 
     private async void InstallUpdateButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_vpUpdate is { } vp && !_updating) { await InstallVelopackAsync(vp); return; }
         var info = _update;
         if (info == null || _updating) return;
 
@@ -316,6 +329,32 @@ public partial class MainWindow : Window
             _updating = false;
             CheckUpdateButton.IsEnabled = true;
             InstallUpdateButton.IsEnabled = true;
+            UpdateProgress.Visibility = Visibility.Collapsed;
+        }
+    }
+    private async Task InstallVelopackAsync(Velopack.UpdateInfo vp)
+    {
+        var ask = MessageBox.Show(
+            $"Cập nhật PCTool {UpdateService.CurrentVersion} → {vp.TargetFullRelease.Version}?\n\n" +
+            "Bản thử Velopack: chỉ tải phần thay đổi, rồi tự khởi động lại.",
+            "Cập nhật PCTool", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (ask != MessageBoxResult.Yes) return;
+        _updating = true;
+        CheckUpdateButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
+        UpdateProgress.Value = 0;
+        UpdateProgress.Visibility = Visibility.Visible;
+        UpdateText.Text = $"Đang tải bản {vp.TargetFullRelease.Version}...";
+        try
+        {
+            await VelopackUpdater.DownloadAndRestartAsync(vp, new Progress<double>(v => UpdateProgress.Value = v), CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error($"Velopack cập nhật thất bại: {ex}");
+            UpdateText.Text = "Cập nhật thất bại, xem nhật ký.";
+            MessageBox.Show("Cập nhật thất bại:\n" + ex.Message, "PCTool", MessageBoxButton.OK, MessageBoxImage.Warning);
+            _updating = false;
+            CheckUpdateButton.IsEnabled = InstallUpdateButton.IsEnabled = true;
             UpdateProgress.Visibility = Visibility.Collapsed;
         }
     }

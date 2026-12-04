@@ -58,6 +58,23 @@ jobs:
           path: publish/PCTool.exe
           if-no-files-found: error
 
+      # BẢN THỬ Velopack: chỉ đóng gói trên nhánh buoc-*-velopack-*, KHÔNG tạo Release, chỉ để tải về thử.
+      - name: Đóng gói Velopack (bản thử, không phát hành)
+        if: contains(github.ref, 'velopack')
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          dotnet publish PCTool.App/PCTool.App.csproj -c Release -r win-x64 --self-contained true "-p:Version=$env:APP_VERSION" -o vpk-publish
+          vpk pack --packId PCTool --packVersion $env:APP_VERSION --packDir vpk-publish --mainExe PCTool.exe --packTitle PCTool --icon PCTool.App/app.ico --outputDir vpk-out
+          Get-ChildItem vpk-out | Format-Table Name, Length
+
+      - name: Upload gói Velopack (bản thử)
+        if: contains(github.ref, 'velopack')
+        uses: actions/upload-artifact@v7
+        with:
+          name: PCTool-velopack-thu
+          path: vpk-out/*
+          if-no-files-found: error
+
       # Chỉ khi push lên main (build và test đã đạt): tạo GitHub Release để app tự cập nhật.
       - name: Tạo Release (cho tự cập nhật)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

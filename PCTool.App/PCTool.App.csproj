@@ -9,6 +9,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Version>0.1.0</Version>
+    <!-- Main tự viết trong Program.cs để VelopackApp chạy trước WPF -->
+    <StartupObject>PCTool.Program</StartupObject>
   </PropertyGroup>
 
   <!-- Publish thành 1 file .exe duy nhất, không cần cài .NET -->
@@ -25,6 +27,10 @@
 
   <ItemGroup>
     <Resource Include="app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- BẢN THỬ Velopack (MIT, velopack/velopack): cập nhật chỉ tải phần thay đổi. Ghi công: THIRD-PARTY-NOTICES.md -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PCTool.Core\PCTool.Core.csproj" />
