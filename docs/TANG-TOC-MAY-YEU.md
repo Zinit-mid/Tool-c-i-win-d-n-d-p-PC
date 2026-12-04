@@ -40,10 +40,10 @@ Công tắc "Máy yếu" trên thanh trên cùng: Tự động (bật khi máy Y
 | 14 | Tạo ISO | DISM/robocopy/oscdimg ưu tiên thấp khi máy yếu (qua PowerShell). Không đổi mức nén `/Compress:max` |
 | 15 | Sao lưu | `/MT` theo loại ổ |
 | 16 | Chung | Chế độ máy yếu như trên |
+| 8b | Video | Báo % tiến độ khi cắt/ghép (FFmpeg `-progress`). Trước khi ghép nhanh đọc định dạng từng file bằng ffprobe; khác nhau thì hỏi: mã hóa lại / vẫn ghép nhanh / hủy |
 
 ## Chưa làm / cố ý không làm
 - Không tắt nén exe (tải cập nhật sẽ to gấp đôi); cần số đo thật trước khi quyết.
-- Chưa có % tiến độ cho FFmpeg; chưa tự kiểm tra "cùng codec" trước khi ghép nhanh.
 - Chưa gộp các script PowerShell của Quét lỗi máy (chạy song song thay thế).
 - Không "dọn RAM", không xóa Prefetch, không tắt SysMain, không sửa registry "tăng tốc".
 
@@ -56,6 +56,7 @@ Công tắc "Máy yếu" trên thanh trên cùng: Tự động (bật khi máy Y
 6. Gỡ phần mềm cứng đầu: bấm đọc danh sách, phải ra trong vài giây và đủ các app như trước.
 7. Quét lỗi máy, Báo cáo & bản quyền: chạy hết, không báo lỗi lạ.
 8. Video: cắt 1 đoạn có mã hóa lại; nhật ký ghi "Mã hóa video sẽ dùng: ...". Trong lúc chạy mở trình duyệt vẫn mượt.
+8b. Ghép 2 video khác độ phân giải với ô "ghép nhanh" đang tick: phải hiện hộp hỏi; dòng trạng thái hiện %.
 9. OCR 1 file PDF 3–5 trang: chữ hiện dần từng trang.
 10. Đổi công tắc "Máy yếu" sang Tắt rồi Tự động: nhật ký ghi lại trạng thái mới.
 11. Bấm "Lưu nhật ký ra file..." và gửi file đó (các dòng `[ĐO]` là số đo).
