@@ -41,10 +41,11 @@ Công tắc "Máy yếu" trên thanh trên cùng: Tự động (bật khi máy Y
 | 15 | Sao lưu | `/MT` theo loại ổ |
 | 16 | Chung | Chế độ máy yếu như trên |
 | 8b | Video | Báo % tiến độ khi cắt/ghép (FFmpeg `-progress`). Trước khi ghép nhanh đọc định dạng từng file bằng ffprobe; khác nhau thì hỏi: mã hóa lại / vẫn ghép nhanh / hủy |
+| 17 | OCR | PDF có sẵn chữ (xuất từ Word, web...) lấy chữ luôn bằng PdfPig (Apache-2.0), không vẽ trang và không chạy Tesseract; trang quét/chụp vẫn OCR. Tắt được bằng tick "PDF có sẵn chữ thì lấy luôn" |
 
 ## Chưa làm / cố ý không làm
 - Không tắt nén exe (tải cập nhật sẽ to gấp đôi); cần số đo thật trước khi quyết.
-- Chưa gộp các script PowerShell của Quét lỗi máy (chạy song song thay thế).
+- Repo đã xem nhưng không tích hợp: FFMpegCore (app đã tự gọi FFmpeg đủ dùng), PDFtoImage và charlesw/tesseract (thêm thư viện gốc nặng vài chục MB), ChrisTitusTech/winutil (PowerShell, chỉ học ý tưởng), các repo GPL/AGPL (chỉ học cách gọi API Windows), Winapp2 (giấy phép CC-BY-SA).
 - Không "dọn RAM", không xóa Prefetch, không tắt SysMain, không sửa registry "tăng tốc".
 
 ## Checklist thử trên máy yếu (Win 10, 4 GB RAM, HDD)
@@ -58,5 +59,6 @@ Công tắc "Máy yếu" trên thanh trên cùng: Tự động (bật khi máy Y
 8. Video: cắt 1 đoạn có mã hóa lại; nhật ký ghi "Mã hóa video sẽ dùng: ...". Trong lúc chạy mở trình duyệt vẫn mượt.
 8b. Ghép 2 video khác độ phân giải với ô "ghép nhanh" đang tick: phải hiện hộp hỏi; dòng trạng thái hiện %.
 9. OCR 1 file PDF 3–5 trang: chữ hiện dần từng trang.
+9b. OCR 1 PDF xuất từ Word: xong trong vài giây, trạng thái ghi "lấy chữ có sẵn trong PDF", dấu tiếng Việt đúng. Bỏ tick rồi đọc lại thì chạy OCR như cũ.
 10. Đổi công tắc "Máy yếu" sang Tắt rồi Tự động: nhật ký ghi lại trạng thái mới.
 11. Bấm "Lưu nhật ký ra file..." và gửi file đó (các dòng `[ĐO]` là số đo).
