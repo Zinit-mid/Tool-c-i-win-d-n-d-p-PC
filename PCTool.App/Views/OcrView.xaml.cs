@@ -130,6 +130,7 @@ public partial class OcrView : UserControl
         CopyButton.IsEnabled = SaveButton.IsEnabled = false;
         ResultBox.Clear();
         string? tempDir = null;
+        using var perf = PCTool.Core.Perf.PerfTimer.Start("OCR");
         try
         {
             var full = Path.GetFullPath(_path!);
@@ -153,6 +154,7 @@ public partial class OcrView : UserControl
                 pages.Add(r.Text);
             }
 
+            perf.Note($"{pages.Count} trang");
             var text = OcrInfo.JoinPages(pages);
             ResultBox.Text = text;
             bool empty = string.IsNullOrWhiteSpace(text);

@@ -53,6 +53,7 @@ public partial class CleanupView : UserControl
         StatusText.Text = "Đang quét...";
         Logger.Info("Bắt đầu quét rác.");
 
+        using var perf = PCTool.Core.Perf.PerfTimer.Start("Quét rác (tất cả mục)");
         try
         {
             var items = _items.ToList();
@@ -68,6 +69,7 @@ public partial class CleanupView : UserControl
             long total = _items.Sum(i => i.SizeBytes);
             StatusText.Text = $"Quét xong. Tổng có thể dọn: {CleanupItem.FormatSize(total)}";
             Logger.Info($"Quét xong, tổng {CleanupItem.FormatSize(total)}.");
+            perf.Note($"{_items.Sum(i => i.FileCount)} file");
         }
         catch (OperationCanceledException)
         {

@@ -40,6 +40,7 @@ public partial class PdfViewerView : UserControl
         if (PdfOps.CheckInput(dlg.FileName, ".pdf") is { } err) { StatusText.Text = err; return; }
         try
         {
+            using var perf = PCTool.Core.Perf.PerfTimer.Start("Mở PDF (tới lúc hiện trang 1)");
             var sf = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(dlg.FileName));
             _doc = await Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(sf);
             _path = dlg.FileName;

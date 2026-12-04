@@ -125,6 +125,7 @@ public partial class UninstallView : UserControl
     {
         try
         {
+            using var perf = PCTool.Core.Perf.PerfTimer.Start("Quét phần mềm đã cài (+ app Store + icon)");
             var list = ProgramList.Dedupe(await InstalledProgramsScanner.RunAsync(null, ct));
             _rows = list.Select(p => new Row(p, null, UninstallPolicy.Evaluate(p))).ToList();
             try

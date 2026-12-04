@@ -41,6 +41,7 @@ public partial class ReportView : UserControl
         StatusText.Text = "Đang thu thập thông tin (có thể mất 1 phút)...";
         try
         {
+            using var perf = PCTool.Core.Perf.PerfTimer.Start("Báo cáo máy (4 phần, chạy lần lượt)");
             var hw = await Try(() => new WmiHardwareReader().ReadAsync(CancellationToken.None));
             var drv = await Try(() => DriverScanner.ScanAsync(null, CancellationToken.None));
             var lic = await Try(() => LicenseChecker.ReadAsync(null, CancellationToken.None));

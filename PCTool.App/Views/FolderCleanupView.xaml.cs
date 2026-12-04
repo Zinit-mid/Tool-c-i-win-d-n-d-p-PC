@@ -60,9 +60,11 @@ public partial class FolderCleanupView : UserControl
         var ct = _cts.Token;
         SetBusy(true);
         StatusText.Text = "Đang quét file trùng (chỉ đọc, thư mục lớn có thể mất vài phút)...";
+        using var perf = PCTool.Core.Perf.PerfTimer.Start("Quét file trùng");
         try
         {
             var groups = await Task.Run(() => DuplicateScanner.Scan(folder, ct), ct);
+            perf.Note($"{groups.Count} nhóm trùng");
             _groups = groups; _scannedFolder = folder;
             var sb = new StringBuilder();
             if (groups.Count == 0) sb.AppendLine("Không thấy file trùng (từ 1 KB trở lên).");
@@ -92,6 +94,7 @@ public partial class FolderCleanupView : UserControl
         SetBusy(true);
         try
         {
+            using var perf = PCTool.Core.Perf.PerfTimer.Start("Lập kế hoạch sắp xếp thư mục");
             var plan = await Task.Run(() => OrganizePlanner.Plan(folder, DateTime.Now));
             _plan = plan; _scannedFolder = folder;
             var sb = new StringBuilder();

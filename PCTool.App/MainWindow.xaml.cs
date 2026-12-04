@@ -33,6 +33,25 @@ public partial class MainWindow : Window
         UpdateService.CleanupLeftovers();
         UpdateText.Text = $"Phiên bản {UpdateService.CurrentVersion}";
         Loaded += async (_, _) => await CheckForUpdateAsync(silent: true);
+        ContentRendered += (_, _) => OnFirstRender();
+    }
+
+    /// <summary>Đo thời gian mở app (từ lúc tiến trình bắt đầu tới lúc hiện cửa sổ) và ghi cấu hình máy vào nhật ký. Chỉ ghi log.</summary>
+    private async void OnFirstRender()
+    {
+        try
+        {
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            PCTool.Core.Perf.PerfTimer.Record("Mở app (tới lúc hiện cửa sổ)", DateTime.Now - me.StartTime);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+
+        try
+        {
+            var profile = await PCTool.Core.Perf.MachineProfileReader.Current;
+            Logger.Info("Cấu hình máy: " + profile.Describe());
+        }
+        catch (Exception ex) { Logger.Warn("Không đọc được cấu hình máy: " + ex.Message); }
     }
 
     private record Tile(string Icon, string Title, string Desc, string Page);
@@ -129,6 +148,9 @@ public partial class MainWindow : Window
         for (int i = 0; i < Pages.Items.Count; i++)
             if (Pages.Items[i] is System.Windows.Controls.TabItem ti && ti.Header as string == header)
             {
+                // Đo thời gian chuyển trang: dừng khi giao diện đã vẽ xong và rảnh (chỉ ghi log).
+                var perf = PCTool.Core.Perf.PerfTimer.Start("Mở trang: " + header);
+                Dispatcher.BeginInvoke(new Action(() => perf.Stop()), System.Windows.Threading.DispatcherPriority.ContextIdle);
                 Pages.SelectedIndex = i;
                 bool home = i == 0;
                 BackBar.Visibility = home ? Visibility.Collapsed : Visibility.Visible;

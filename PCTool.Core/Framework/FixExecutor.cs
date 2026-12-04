@@ -55,6 +55,9 @@ public sealed class FixExecutor
             return FixResult.Simulated("Chạy thử xong, máy chưa bị thay đổi gì.");
         }
 
+        // Đo thời gian việc sửa thật (gồm cả kiểm tra lại); chỉ ghi vào nhật ký.
+        using var perf = new PCTool.Core.Perf.PerfTimer("Thực hiện: " + fix.Title);
+
         FixResult result;
         try
         {

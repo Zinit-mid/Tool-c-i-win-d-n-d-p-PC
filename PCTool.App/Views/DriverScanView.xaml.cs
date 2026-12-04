@@ -39,6 +39,7 @@ public partial class DriverScanView : UserControl
         Busy(true);
         try
         {
+            using var perf = PCTool.Core.Perf.PerfTimer.Start("Quét driver");
             var r = await DriverScanner.ScanAsync(null, CancellationToken.None);
             MakerText.Text = $"Hãng/mẫu máy: {r.Maker} {r.Model}".Trim();
             FillVendors(r.Maker);

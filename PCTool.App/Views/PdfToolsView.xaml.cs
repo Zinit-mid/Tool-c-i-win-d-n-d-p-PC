@@ -24,6 +24,7 @@ public partial class PdfToolsView : UserControl
         IsEnabled = false; Progress.IsIndeterminate = true;
         try
         {
+            using var perf = PCTool.Core.Perf.PerfTimer.Start("Công cụ PDF");
             var r = await Task.Run(() => { try { return work(); } catch (Exception ex) { return new PdfResult(false, "Lỗi: " + ex.Message); } });
             ResultBox.Text = (r.Ok ? "" : "KHÔNG THÀNH CÔNG: ") + r.Message + (r.Outputs is { Count: > 0 } o ? Environment.NewLine + string.Join(Environment.NewLine, o) : "");
             Logger.Info("PDF: " + r.Message);

@@ -69,6 +69,7 @@ public partial class OverviewView : UserControl
         try
         {
             var progress = new Progress<ScanProgress>(p => StatusText.Text = $"({p.Index + 1}/{p.Total}) {p.CheckName}...");
+            using var perf = PCTool.Core.Perf.PerfTimer.Start("Quét lỗi máy (tổng)");
             var report = await ScanRunner.RunAsync(BuildChecks(), progress, _cts.Token);
             _report = report;
             FindingsGrid.ItemsSource = report.Findings.Select(f => new Row(f)).ToList();

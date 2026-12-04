@@ -31,17 +31,20 @@ public static class ScanRunner
             progress?.Report(new ScanProgress(i, checks.Count, check.Name));
             Logger.Info($"Đang kiểm tra: {check.Name}");
 
+            using var perf = new PCTool.Core.Perf.PerfTimer("Quét: " + check.Name);
             try
             {
                 findings.AddRange(await check.RunAsync(ct));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
+                perf.Fail();
                 throw;
             }
             catch (Exception ex)
             {
                 // Một phép kiểm tra lỗi không được làm hỏng cả đợt quét.
+                perf.Fail();
                 Logger.Error($"Kiểm tra '{check.Name}' bị lỗi: {ex}");
                 failures.Add(new CheckFailure(check.Id, ex.Message));
             }
