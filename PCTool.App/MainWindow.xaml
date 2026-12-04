@@ -63,35 +63,35 @@
                         <StackPanel x:Name="HomePanel" Margin="6,4,6,16" />
                     </ScrollViewer>
                 </TabItem>
-            <TabItem Header="Tổng quan (quét lỗi)"><views:OverviewView /></TabItem>
-            <TabItem Header="Dọn dẹp rác"><views:CleanupView /></TabItem>
-            <TabItem Header="Dọn thư mục thông minh"><views:FolderCleanupView /></TabItem>
-            <TabItem Header="Gỡ phần mềm cứng đầu"><views:UninstallView /></TabItem>
-            <TabItem Header="File cứng đầu / Quyền"><views:StubbornView /></TabItem>
-            <TabItem Header="Phân vùng ổ cứng"><views:PartitionsView /></TabItem>
-            <TabItem Header="Cài nhanh ứng dụng"><views:AppInstallerView /></TabItem>
-            <TabItem Header="Thiết lập Windows"><views:TweaksView /></TabItem>
-            <TabItem Header="Tiện ích khác"><views:ToolsView /></TabItem>
-            <TabItem Header="Cắt / ghép video"><views:VideoToolView /></TabItem>
-            <TabItem Header="Tạo USB cài Windows"><views:ReinstallView /></TabItem>
-            <TabItem Header="Cài lại Win trực tiếp"><views:DirectReinstallView /></TabItem>
-            <TabItem Header="Sao lưu Driver / Wi-Fi"><views:BackupView /></TabItem>
-            <TabItem Header="Sao lưu / Khôi phục app"><views:BackupRestoreView /></TabItem>
-            <TabItem Header="Khôi phục sau cài Win"><views:RestoreView /></TabItem>
-            <TabItem Header="Chẩn đoán máy in"><views:PrinterView /></TabItem>
-            <TabItem Header="Sửa lỗi Word / Excel"><views:OfficeFixView /></TabItem>
-            <TabItem Header="Windows Update"><views:WindowsUpdateView /></TabItem>
-            <TabItem Header="Windows Defender"><views:DefenderView /></TabItem>
-            <TabItem Header="Thông số phần cứng"><views:HardwareView /></TabItem>
-            <TabItem Header="Công cụ PDF"><views:PdfToolsView /></TabItem>
-            <TabItem Header="Xem PDF"><views:PdfViewerView /></TabItem>
-            <TabItem Header="Đọc chữ từ ảnh/PDF"><views:OcrView /></TabItem>
-            <TabItem Header="Quét driver thiếu"><views:DriverScanView /></TabItem>
-            <TabItem Header="Chương trình khởi động"><views:StartupView /></TabItem>
-            <TabItem Header="Dung lượng ổ"><views:DiskUsageView /></TabItem>
-            <TabItem Header="Báo cáo &amp; bản quyền"><views:ReportView /></TabItem>
-            <TabItem Header="Tạo ISO tùy chỉnh"><views:IsoBuildView /></TabItem>
-            <TabItem Header="Việc sau cài Win"><views:ChecklistView /></TabItem>
+            <TabItem Header="Tổng quan (quét lỗi)" Tag="{x:Type views:OverviewView}" />
+            <TabItem Header="Dọn dẹp rác" Tag="{x:Type views:CleanupView}" />
+            <TabItem Header="Dọn thư mục thông minh" Tag="{x:Type views:FolderCleanupView}" />
+            <TabItem Header="Gỡ phần mềm cứng đầu" Tag="{x:Type views:UninstallView}" />
+            <TabItem Header="File cứng đầu / Quyền" Tag="{x:Type views:StubbornView}" />
+            <TabItem Header="Phân vùng ổ cứng" Tag="{x:Type views:PartitionsView}" />
+            <TabItem Header="Cài nhanh ứng dụng" Tag="{x:Type views:AppInstallerView}" />
+            <TabItem Header="Thiết lập Windows" Tag="{x:Type views:TweaksView}" />
+            <TabItem Header="Tiện ích khác" Tag="{x:Type views:ToolsView}" />
+            <TabItem Header="Cắt / ghép video" Tag="{x:Type views:VideoToolView}" />
+            <TabItem Header="Tạo USB cài Windows" Tag="{x:Type views:ReinstallView}" />
+            <TabItem Header="Cài lại Win trực tiếp" Tag="{x:Type views:DirectReinstallView}" />
+            <TabItem Header="Sao lưu Driver / Wi-Fi" Tag="{x:Type views:BackupView}" />
+            <TabItem Header="Sao lưu / Khôi phục app" Tag="{x:Type views:BackupRestoreView}" />
+            <TabItem Header="Khôi phục sau cài Win" Tag="{x:Type views:RestoreView}" />
+            <TabItem Header="Chẩn đoán máy in" Tag="{x:Type views:PrinterView}" />
+            <TabItem Header="Sửa lỗi Word / Excel" Tag="{x:Type views:OfficeFixView}" />
+            <TabItem Header="Windows Update" Tag="{x:Type views:WindowsUpdateView}" />
+            <TabItem Header="Windows Defender" Tag="{x:Type views:DefenderView}" />
+            <TabItem Header="Thông số phần cứng" Tag="{x:Type views:HardwareView}" />
+            <TabItem Header="Công cụ PDF" Tag="{x:Type views:PdfToolsView}" />
+            <TabItem Header="Xem PDF" Tag="{x:Type views:PdfViewerView}" />
+            <TabItem Header="Đọc chữ từ ảnh/PDF" Tag="{x:Type views:OcrView}" />
+            <TabItem Header="Quét driver thiếu" Tag="{x:Type views:DriverScanView}" />
+            <TabItem Header="Chương trình khởi động" Tag="{x:Type views:StartupView}" />
+            <TabItem Header="Dung lượng ổ" Tag="{x:Type views:DiskUsageView}" />
+            <TabItem Header="Báo cáo &amp; bản quyền" Tag="{x:Type views:ReportView}" />
+            <TabItem Header="Tạo ISO tùy chỉnh" Tag="{x:Type views:IsoBuildView}" />
+            <TabItem Header="Việc sau cài Win" Tag="{x:Type views:ChecklistView}" />
             </TabControl>
         </Grid>
 

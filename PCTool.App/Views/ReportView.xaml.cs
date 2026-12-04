@@ -47,7 +47,7 @@ public partial class ReportView : UserControl
             var lic = await Try(() => LicenseChecker.ReadAsync(null, CancellationToken.None));
             var st = await Try(() => StartupScanner.ScanAsync(null, CancellationToken.None));
             List<string>? tail = null;
-            try { if (File.Exists(Logger.LogFile)) tail = File.ReadLines(Logger.LogFile).TakeLast(30).ToList(); } catch (IOException) { }
+            try { tail = Logger.Tail(30).ToList(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             OutBox.Text = MachineReport.Build(DateTimeOffset.Now, hw?.ToText() ?? "", drv, lic, st, tail);
             StatusText.Text = "Xong. Bấm Sao chép hoặc Lưu ra file để gửi.";
         }

@@ -9,16 +9,37 @@ public partial class MainWindow : Window
 {
     private UpdateInfo? _update;
     private bool _updating;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _pendingLog = new();
+    private readonly System.Windows.Threading.DispatcherTimer _logTimer;
+
+    /// <summary>Ô nhật ký chỉ giữ khoảng 200.000 ký tự gần nhất cho nhẹ; file log vẫn đủ hết.</summary>
+    private const int LogBoxMaxChars = 200_000;
+
+    private void FlushLogBox()
+    {
+        if (_pendingLog.IsEmpty) return;
+        var sb = new System.Text.StringBuilder();
+        while (_pendingLog.TryDequeue(out var line)) sb.Append(line).Append(Environment.NewLine);
+        if (LogBox.Text.Length + sb.Length > LogBoxMaxChars)
+        {
+            var all = LogBox.Text + sb;
+            var cut = all.IndexOf('\n', all.Length - LogBoxMaxChars / 2);
+            LogBox.Text = "(Các dòng cũ hơn: bấm \"Lưu nhật ký ra file...\" để xem đủ)" + Environment.NewLine + (cut >= 0 ? all[(cut + 1)..] : all);
+        }
+        else LogBox.AppendText(sb.ToString());
+        LogBox.ScrollToEnd();
+    }
 
     public MainWindow()
     {
         InitializeComponent();
 
-        Logger.LineWritten += line => Dispatcher.BeginInvoke(new Action(() =>
-        {
-            LogBox.AppendText(line + Environment.NewLine);
-            LogBox.ScrollToEnd();
-        }));
+        // Dòng log mới được gom lại rồi đưa lên ô nhật ký 4 lần/giây (không cập nhật giao diện cho từng dòng).
+        Logger.LineWritten += line => _pendingLog.Enqueue(line);
+        _logTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, Dispatcher)
+        { Interval = TimeSpan.FromMilliseconds(250) };
+        _logTimer.Tick += (_, _) => FlushLogBox();
+        _logTimer.Start();
 
         Logger.Info("PCTool đã khởi động. File log: " + Logger.LogFile);
 
@@ -108,7 +129,13 @@ public partial class MainWindow : Window
     {
         var dlg = new Microsoft.Win32.SaveFileDialog { FileName = $"nhat-ky-pctool-{DateTime.Now:yyyyMMdd-HHmm}.txt", Filter = "Văn bản (*.txt)|*.txt" };
         if (dlg.ShowDialog() != true) return;
-        try { System.IO.File.WriteAllText(dlg.FileName, LogBox.Text); }
+        try
+        {
+            // Lưu cả file log hôm nay (đủ hơn ô nhật ký, vốn chỉ giữ phần gần nhất).
+            FlushLogBox();
+            var text = Logger.ReadToday();
+            System.IO.File.WriteAllText(dlg.FileName, text.Length > 0 ? text : LogBox.Text);
+        }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         { System.Windows.MessageBox.Show("Không lưu được: " + ex.Message, "PCTool"); }
     }
@@ -149,8 +176,20 @@ public partial class MainWindow : Window
             if (Pages.Items[i] is System.Windows.Controls.TabItem ti && ti.Header as string == header)
             {
                 // Đo thời gian chuyển trang: dừng khi giao diện đã vẽ xong và rảnh (chỉ ghi log).
-                var perf = PCTool.Core.Perf.PerfTimer.Start("Mở trang: " + header);
+                var perf = PCTool.Core.Perf.PerfTimer.Start("Mở trang: " + header + (ti.Content == null ? " (lần đầu)" : ""));
                 Dispatcher.BeginInvoke(new Action(() => perf.Stop()), System.Windows.Threading.DispatcherPriority.ContextIdle);
+                // Nạp trang lười: trang chỉ được tạo khi mở lần đầu, để app mở nhanh hơn.
+                if (ti.Content == null && ti.Tag is Type viewType)
+                {
+                    try { ti.Content = Activator.CreateInstance(viewType); }
+                    catch (Exception ex)
+                    {
+                        var inner = ex is System.Reflection.TargetInvocationException { InnerException: { } ie } ? ie : ex;
+                        Logger.Error($"Không mở được trang '{header}': {inner}");
+                        MessageBox.Show("Không mở được trang này: " + inner.Message, "PCTool", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+                }
                 Pages.SelectedIndex = i;
                 bool home = i == 0;
                 BackBar.Visibility = home ? Visibility.Collapsed : Visibility.Visible;

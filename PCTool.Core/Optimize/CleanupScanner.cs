@@ -120,6 +120,9 @@ public static class CleanupScanner
         }
     };
 
+    /// <summary>Số file tối đa được liệt kê từng dòng trong nhật ký khi chạy thử một mục.</summary>
+    public const int DryRunLogLimit = 20;
+
     public static void Scan(CleanupItem item, CancellationToken ct)
     {
         long size = 0;
@@ -178,7 +181,8 @@ public static class CleanupScanner
                 long len = new FileInfo(file).Length;
                 if (dryRun)
                 {
-                    Logger.Info($"[CHẠY THỬ] Sẽ xóa: {file}");
+                    // Chỉ ghi vài file đầu: ghi từng file (có khi hàng vạn) làm đơ app trên máy yếu.
+                    if (result.DeletedFiles < DryRunLogLimit) Logger.Info($"[CHẠY THỬ] Sẽ xóa: {file}");
                 }
                 else
                 {
@@ -194,6 +198,9 @@ public static class CleanupScanner
                 result.SkippedFiles++;
             }
         }
+
+        if (dryRun && result.DeletedFiles > DryRunLogLimit)
+            Logger.Info($"[CHẠY THỬ] ... và {result.DeletedFiles - DryRunLogLimit} file nữa (không liệt kê hết cho đỡ chậm).");
 
         if (!dryRun)
         {

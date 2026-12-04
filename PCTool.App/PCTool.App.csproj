@@ -17,6 +17,10 @@
     <SelfContained>true</SelfContained>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Biên dịch sẵn code của PCTool (ReadyToRun) để lúc mở app không phải dịch lại; máy yếu mở nhanh hơn. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- TieredPGO mặc định đã bật ở .NET 8; ghi rõ để không bị tắt nhầm. -->
+    <TieredPGO>true</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>
