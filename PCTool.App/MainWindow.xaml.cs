@@ -110,13 +110,15 @@ public partial class MainWindow : Window
             new Tile("\uE765", "Test phím, chuột, loa", "Bấm thử từng phím, nút chuột, nghe loa trái/phải", "Test phím, chuột, loa"),
             new Tile("\uE74D", "Dọn dẹp rác", "Xóa file tạm, cache, thùng rác", "Dọn dẹp rác"),
             new Tile("\uE8B7", "Dọn thư mục thông minh", "Tìm file trùng, sắp xếp Downloads", "Dọn thư mục thông minh"),
-            new Tile("\uE738", "Gỡ phần mềm cứng đầu", "Gỡ bằng bộ gỡ riêng + dọn thư mục sót", "Gỡ phần mềm cứng đầu"),
+            new Tile("\uE738", "Gỡ phần mềm cứng đầu", "Gỡ bằng bộ gỡ riêng + dọn thư mục, Registry sót", "Gỡ phần mềm cứng đầu"),
             new Tile("\uE72E", "File cứng đầu / Quyền", "Lấy lại quyền, chuyển file không xóa được", "File cứng đầu / Quyền"),
             new Tile("\uE9F9", "Dung lượng ổ", "Thư mục nào chiếm nhiều chỗ (chỉ xem)", "Dung lượng ổ"),
+            new Tile("\uEC4A", "Đo tốc độ ổ cứng", "Đọc/ghi tuần tự và 4K, biết ổ SSD hay HDD", "Đo tốc độ ổ cứng"),
             new Tile("\uE7E8", "Chương trình khởi động", "Tắt bớt app tự chạy khi bật máy", "Chương trình khởi động"),
             new Tile("\uE9D2", "Báo cáo & bản quyền", "Xuất báo cáo máy, xem trạng thái bản quyền", "Báo cáo & bản quyền"),
             new Tile("\uEDA2", "Phân vùng ổ cứng", "Tách ổ, mở rộng, đổi ký tự ổ", "Phân vùng ổ cứng"),
             new Tile("\uE713", "Thiết lập Windows", "Hiện đuôi file, nguồn điện, giao diện", "Thiết lập Windows"),
+            new Tile("\uE8D7", "Quyền riêng tư & chặn quảng cáo", "Tắt theo dõi, quảng cáo Start, Bing, Copilot; chặn qua hosts", "Quyền riêng tư & chặn quảng cáo"),
         }),
         ("Cài lại Windows", new[]
         {
@@ -134,6 +136,7 @@ public partial class MainWindow : Window
             new Tile("\uE896", "Cài nhanh ứng dụng", "Cài hàng loạt bằng winget, thêm app gợi ý", "Cài nhanh ứng dụng"),
             new Tile("\uE90F", "Tiện ích khác", "Kiểm tra thiết bị, file ẩn, Kho Driver IRST", "Tiện ích khác"),
             new Tile("\uE714", "Cắt / ghép video", "Cắt đoạn, ghép nhiều video bằng FFmpeg", "Cắt / ghép video"),
+            new Tile("\uEB9F", "Thu nhỏ ảnh hàng loạt", "Giảm dung lượng, đổi JPG/PNG, xoay đúng chiều", "Thu nhỏ ảnh hàng loạt"),
         }),
         ("Sửa lỗi & bảo vệ", new[]
         {

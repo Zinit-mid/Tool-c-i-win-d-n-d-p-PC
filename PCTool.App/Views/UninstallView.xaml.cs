@@ -73,6 +73,7 @@ public partial class UninstallView : UserControl
     private AppActivity? _activity;
     private IReadOnlyList<LeftoverFolder>? _leftovers;
     private InstalledProgram? _leftoverFor;
+    private IReadOnlyList<RegistryLeftover>? _regLeftovers;
 
     public UninstallView()
     {
@@ -84,7 +85,8 @@ public partial class UninstallView : UserControl
 
     private void SetBusy(bool busy)
     {
-        LoadButton.IsEnabled = ActivityButton.IsEnabled = UninstallButton.IsEnabled = LeftoverButton.IsEnabled = !busy;
+        LoadButton.IsEnabled = ActivityButton.IsEnabled = UninstallButton.IsEnabled = LeftoverButton.IsEnabled = OrphanButton.IsEnabled = !busy;
+        RegButton.IsEnabled = !busy && _regLeftovers is { Count: > 0 };
         StopButton.IsEnabled = !busy && _activity is { Any: true };
         MoveButton.IsEnabled = !busy && _leftovers is { Count: > 0 };
         CancelButton.IsEnabled = busy;
@@ -300,7 +302,7 @@ public partial class UninstallView : UserControl
     private async void LeftoverButton_Click(object sender, RoutedEventArgs e)
     {
         if (!NeedSelection(out var row, programOnly: true)) return;
-        _leftovers = null; _leftoverFor = null;
+        _leftovers = null; _leftoverFor = null; _regLeftovers = null;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
         SetBusy(true);
@@ -309,11 +311,17 @@ public partial class UninstallView : UserControl
         {
             var now = await InstalledProgramsScanner.RunAsync(null, ct);
             var found = await Task.Run(() => LeftoverScanner.Scan(row.Program!, now, null, ct), ct);
-            _leftovers = found; _leftoverFor = row.Program;
-            ResultBox.Text = found.Count == 0
+            var regFound = await Task.Run(() => RegistryLeftoverScanner.Scan(row.Program!, now, new WindowsRegistryProbe()), ct);
+            _leftovers = found; _leftoverFor = row.Program; _regLeftovers = regFound;
+            var text = found.Count == 0
                 ? "Không thấy thư mục nào còn sót."
                 : "Thư mục còn sót:\n" + string.Join("\n", found.Select(f => $"• {f.Path}  ({f.Files} file, {SizeText.Of(f.Bytes)})"));
-            StatusText.Text = found.Count == 0 ? "Xong." : "Xem danh sách rồi bấm \"Chuyển tàn dư\" nếu đồng ý (không xóa, chỉ chuyển sang nơi riêng).";
+            text += regFound.Count == 0
+                ? "\n\nKhông thấy khóa Registry nào còn sót."
+                : "\n\nKhóa Registry còn sót:\n" + string.Join("\n", regFound.Select(f => $"• {f.Path}  ({f.Reason}; độ chắc: {(f.Confidence == LeftoverConfidence.High ? "cao" : "trung bình")})"));
+            ResultBox.Text = text;
+            StatusText.Text = found.Count + regFound.Count == 0 ? "Xong, máy sạch."
+                : "Xem danh sách: bấm \"Chuyển tàn dư\" cho thư mục (không xóa, chỉ chuyển chỗ) và \"Dọn Registry sót\" cho khóa Registry (sao lưu .reg trước).";
         }
         catch (InvalidOperationException ex) { StatusText.Text = ex.Message; }
         catch (OperationCanceledException) { StatusText.Text = "Đã dừng."; }
@@ -326,6 +334,47 @@ public partial class UninstallView : UserControl
         if (_leftovers is not { Count: > 0 } || _leftoverFor is null) { StatusText.Text = "Hãy quét tàn dư trước."; return; }
         try { await RunAsync(new LeftoverMoveFix(_leftoverFor.Name, _leftovers), refreshAfter: false); }
         catch (ArgumentException ex) { StatusText.Text = "Chưa thể chuyển: " + ex.Message; }
+    }
+
+    private static string RegLine(RegistryLeftover r) =>
+        $"{r.Path}\n    {r.Reason} · độ chắc: {(r.Confidence == LeftoverConfidence.High ? "cao" : "trung bình (nên xem kỹ)")}";
+
+    private async void RegButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_regLeftovers is not { Count: > 0 }) { StatusText.Text = "Hãy quét tàn dư trước."; return; }
+        var picked = PickListWindow.Pick(Window.GetWindow(this), "Dọn Registry sót",
+            "Tick khóa muốn xóa. Mục độ chắc \"cao\" đã được tick sẵn; mục \"trung bình\" hãy chỉ tick khi chắc chắn không còn dùng phần mềm nào của hãng đó. Mỗi khóa được sao lưu ra file .reg trước khi xóa.",
+            _regLeftovers.Select(r => (RegLine(r), r.Confidence == LeftoverConfidence.High, r)));
+        if (picked is null) return;
+        if (picked.Count == 0) { StatusText.Text = "Chưa tick khóa nào."; return; }
+        try { await RunAsync(new RegistryLeftoverFix(picked), refreshAfter: false); }
+        catch (ArgumentException ex) { StatusText.Text = "Chưa thể dọn: " + ex.Message; }
+    }
+
+    private async void OrphanButton_Click(object sender, RoutedEventArgs e)
+    {
+        _cts = new CancellationTokenSource();
+        SetBusy(true);
+        StatusText.Text = "Đang tìm mục hỏng (chỉ đọc)...";
+        List<(InstalledProgram Program, RegistryLeftover Entry)> orphans;
+        try
+        {
+            var now = await InstalledProgramsScanner.RunAsync(null, _cts.Token);
+            orphans = (await Task.Run(() => RegistryLeftoverScanner.FindOrphans(now, File.Exists, Directory.Exists), _cts.Token)).ToList();
+        }
+        catch (OperationCanceledException) { StatusText.Text = "Đã dừng."; return; }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException) { StatusText.Text = ex.Message; return; }
+        finally { SetBusy(false); }
+
+        if (orphans.Count == 0) { StatusText.Text = "Không thấy mục hỏng nào trong danh sách chương trình."; return; }
+        ResultBox.Text = "Mục hỏng (còn tên trong danh sách nhưng trình gỡ và thư mục cài đã mất):\n" + string.Join("\n", orphans.Select(o => "• " + o.Program.Name));
+        var picked = PickListWindow.Pick(Window.GetWindow(this), "Mục gỡ hỏng",
+            "Các chương trình dưới đây chỉ còn tên trong danh sách, trình gỡ và thư mục cài đã mất nên không gỡ được nữa. Tick mục muốn xóa khỏi danh sách (sao lưu .reg trước).",
+            orphans.Select(o => ($"{o.Program.Name}\n    {o.Entry.Reason}", true, o.Entry)));
+        if (picked is null) return;
+        if (picked.Count == 0) { StatusText.Text = "Chưa tick mục nào."; return; }
+        try { await RunAsync(new RegistryLeftoverFix(picked), refreshAfter: true); }
+        catch (ArgumentException ex) { StatusText.Text = "Chưa thể dọn: " + ex.Message; }
     }
 
     private async Task RunAsync(IFix fix, bool refreshAfter)

@@ -14,7 +14,7 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,10">
             <TextBlock Text="Gỡ ứng dụng" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Foreground="Gray" Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="Tick ô vuông bên cạnh tên rồi bấm &quot;Gỡ các mục đã tick&quot;. Mỗi chương trình sẽ mở trình gỡ riêng của nó, bạn xác nhận trong cửa sổ đó. Danh sách chỉ hiện chương trình gỡ được (đã ẩn thành phần hệ thống, VC++, .NET, bản cập nhật...). Gỡ xong có thể quét và chuyển thư mục còn sót (không xóa hẳn)." />
+                       Text="Tick ô vuông bên cạnh tên rồi bấm &quot;Gỡ các mục đã tick&quot;. Mỗi chương trình sẽ mở trình gỡ riêng của nó, bạn xác nhận trong cửa sổ đó. Danh sách chỉ hiện chương trình gỡ được (đã ẩn thành phần hệ thống, VC++, .NET, bản cập nhật...). Gỡ xong có thể quét và chuyển thư mục còn sót (không xóa hẳn), dọn khóa Registry còn sót (sao lưu .reg trước). Nút &quot;Tìm mục hỏng&quot; tìm chương trình chỉ còn tên mà không gỡ được." />
         </StackPanel>
 
         <DockPanel Grid.Row="1" Margin="0,0,0,8">
@@ -74,6 +74,10 @@
             <Button x:Name="StopButton" Content="Dừng chương trình" Width="140" Height="32" Margin="0,0,8,6" Click="StopButton_Click" IsEnabled="False" />
             <Button x:Name="LeftoverButton" Content="Quét tàn dư" Width="110" Height="32" Margin="0,0,8,6" Click="LeftoverButton_Click" ToolTip="Dùng cho dòng đang chọn, sau khi đã gỡ" />
             <Button x:Name="MoveButton" Content="Chuyển tàn dư" Width="120" Height="32" Margin="0,0,8,6" Click="MoveButton_Click" IsEnabled="False" />
+            <Button x:Name="RegButton" Content="Dọn Registry sót" Width="130" Height="32" Margin="0,0,8,6" Click="RegButton_Click" IsEnabled="False"
+                    ToolTip="Sau khi bấm Quét tàn dư: tự tick khóa Registry muốn xóa; mỗi khóa được sao lưu ra file .reg trước" />
+            <Button x:Name="OrphanButton" Content="Tìm mục hỏng" Width="120" Height="32" Margin="0,0,8,6" Click="OrphanButton_Click"
+                    ToolTip="Tìm chương trình còn trong danh sách nhưng trình gỡ và thư mục cài đã mất (gỡ không được nữa)" />
             <Button x:Name="CancelButton" Content="Dừng việc" Width="90" Height="32" Margin="0,0,8,6" Click="CancelButton_Click" IsEnabled="False" />
             <CheckBox x:Name="DryRunBox" Content="Chạy thử (không thay đổi gì)" IsChecked="True" VerticalAlignment="Center" Margin="8,0,0,6" />
         </WrapPanel>
