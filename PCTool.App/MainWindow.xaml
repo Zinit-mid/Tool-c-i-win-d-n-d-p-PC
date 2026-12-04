@@ -91,6 +91,7 @@
             <TabItem Header="Windows Update" Tag="{x:Type views:WindowsUpdateView}" />
             <TabItem Header="Windows Defender" Tag="{x:Type views:DefenderView}" />
             <TabItem Header="Thông số phần cứng" Tag="{x:Type views:HardwareView}" />
+            <TabItem Header="Test phím, chuột, loa" Tag="{x:Type views:DeviceTestView}" />
             <TabItem Header="Công cụ PDF" Tag="{x:Type views:PdfToolsView}" />
             <TabItem Header="Xem PDF" Tag="{x:Type views:PdfViewerView}" />
             <TabItem Header="Đọc chữ từ ảnh/PDF" Tag="{x:Type views:OcrView}" />

@@ -106,6 +106,7 @@ public partial class MainWindow : Window
         {
             new Tile("\uE9D9", "Quét lỗi máy", "RAM, mạng, khởi động, Windows Update, ổ cứng", "Tổng quan (quét lỗi)"),
             new Tile("\uE770", "Thông số phần cứng", "CPU, RAM, ổ cứng, card đồ họa, pin", "Thông số phần cứng"),
+            new Tile("\uE765", "Test phím, chuột, loa", "Bấm thử từng phím, nút chuột, nghe loa trái/phải", "Test phím, chuột, loa"),
             new Tile("\uE74D", "Dọn dẹp rác", "Xóa file tạm, cache, thùng rác", "Dọn dẹp rác"),
             new Tile("\uE8B7", "Dọn thư mục thông minh", "Tìm file trùng, sắp xếp Downloads", "Dọn thư mục thông minh"),
             new Tile("\uE738", "Gỡ phần mềm cứng đầu", "Gỡ bằng bộ gỡ riêng + dọn thư mục sót", "Gỡ phần mềm cứng đầu"),

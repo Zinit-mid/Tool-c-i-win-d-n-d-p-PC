@@ -1,0 +1,56 @@
+<UserControl x:Class="PCTool.Views.DeviceTestView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16">
+            <TextBlock Text="Test phím, chuột, loa" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Foreground="Gray" Margin="0,4,0,10" TextWrapping="Wrap"
+                       Text="Kiểm tra nhanh bàn phím, chuột và loa khi mua máy cũ hoặc sau khi sửa. Mục này chỉ đọc thao tác của bạn, không thay đổi gì trên máy." />
+
+            <GroupBox Header="Bàn phím" Margin="0,0,0,10">
+                <StackPanel Margin="6">
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,6"
+                               Text="Bấm vào khung bên dưới rồi gõ lần lượt từng phím: phím nhận sẽ chuyển xanh. Phím Win vẫn mở menu Start, phím Fn và phím chỉnh âm lượng/độ sáng do máy tự xử lý nên không hiện ở đây." />
+                    <Border x:Name="KeyArea" Focusable="True" BorderBrush="#FF0078D4" BorderThickness="2" CornerRadius="4" Padding="8"
+                            Background="#FFF7F9FC" MouseDown="KeyArea_MouseDown" GotKeyboardFocus="KeyArea_FocusChanged" LostKeyboardFocus="KeyArea_FocusChanged">
+                        <StackPanel x:Name="KeyRows" />
+                    </Border>
+                    <WrapPanel Margin="0,6,0,0">
+                        <Button Content="Làm lại" Margin="0,0,8,0" Click="ResetKeys_Click" />
+                        <TextBlock x:Name="KeyStatus" VerticalAlignment="Center" TextWrapping="Wrap" Text="Bấm vào khung trên để bắt đầu." />
+                    </WrapPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Chuột / touchpad" Margin="0,0,0,10">
+                <StackPanel Margin="6">
+                    <Border x:Name="MouseArea" Height="140" Background="#FFF7F9FC" BorderBrush="#FF0078D4" BorderThickness="2" CornerRadius="4"
+                            MouseDown="MouseArea_MouseDown" MouseWheel="MouseArea_MouseWheel" ContextMenuOpening="MouseArea_ContextMenuOpening">
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="Gray" TextAlignment="Center"
+                                   Text="Bấm chuột trái, chuột phải, nút giữa, nút bên và lăn con lăn trong khung này" TextWrapping="Wrap" Margin="10" />
+                    </Border>
+                    <WrapPanel x:Name="MouseButtons" Margin="0,6,0,0" />
+                    <WrapPanel Margin="0,6,0,0">
+                        <Button Content="Làm lại" Margin="0,0,8,0" Click="ResetMouse_Click" />
+                        <TextBlock x:Name="MouseStatus" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </WrapPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Loa / tai nghe">
+                <StackPanel Margin="6">
+                    <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,6"
+                               Text="Mỗi nút phát tiếng bíp 1,5 giây. Loa trái chỉ được kêu ở bên trái, loa phải chỉ kêu ở bên phải. Không nghe thấy gì: xem âm lượng, xem có đang chọn đúng loa/tai nghe ở biểu tượng loa góc phải màn hình." />
+                    <WrapPanel>
+                        <Button Content="◀ Loa trái" Margin="0,0,8,4" Click="SpeakerLeft_Click" />
+                        <Button Content="Loa phải ▶" Margin="0,0,8,4" Click="SpeakerRight_Click" />
+                        <Button Content="Cả hai loa" Margin="0,0,8,4" Click="SpeakerBoth_Click" />
+                        <Button Content="Tiếng trầm (kiểm tra rè)" Margin="0,0,8,4" Click="SpeakerLow_Click" />
+                        <Button Content="Dừng" Margin="0,0,8,4" Click="SpeakerStop_Click" />
+                    </WrapPanel>
+                    <TextBlock x:Name="SpeakerStatus" Margin="0,6,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
