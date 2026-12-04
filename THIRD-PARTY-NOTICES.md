@@ -31,6 +31,7 @@ Copyright (c) 2005-2025 empira Software GmbH, Troisdorf (Cologne Area), Germany.
 | Win11Debloat (Raphire) | MIT | Danh sách tên gói app rác cài sẵn (bản `Config/Apps.json`, chỉ các app chọn sẵn và đánh giá "safe"; đã bỏ bớt vài app) | `PCTool.Core/Uninstall/BloatCatalog.cs` |
 
 Ý tưởng tham khảo, không chép code: Autoruns (Sysinternals) cho các nơi app tự chạy khi bật máy.
+Ý tưởng tham khảo, không chép code: UniGetUI (Devolutions, MIT, https://github.com/Devolutions/UniGetUI) cho cách đọc bảng kết quả `winget upgrade` (`PCTool.Core/AppInstaller/AppUpgrade.cs`).
 
 ## MIT License (Win11Debloat)
 Copyright (c) 2020 Raphire (https://github.com/Raphire)
