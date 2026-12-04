@@ -1,0 +1,46 @@
+<UserControl x:Class="PCTool.Views.DiskSpeedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16">
+            <TextBlock Text="Đo tốc độ ổ cứng" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Foreground="Gray" Margin="0,4,0,10" TextWrapping="Wrap"
+                       Text="Đo tốc độ đọc/ghi giống CrystalDiskMark: tuần tự (chép file lớn) và 4K ngẫu nhiên (mở Windows, mở app). PCTool ghi một file tạm vào thư mục PCTool-DoTocDo trên ổ được chọn rồi xóa ngay sau khi đo. Nên đóng app khác để số đo chính xác." />
+            <WrapPanel Margin="0,0,0,8">
+                <TextBlock Text="Ổ:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ComboBox x:Name="DriveBox" Width="260" Margin="0,0,12,0" />
+                <TextBlock Text="File thử:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ComboBox x:Name="SizeBox" Width="160" Margin="0,0,12,0">
+                    <ComboBoxItem Content="256 MB (nhanh)" Tag="256" IsSelected="True" />
+                    <ComboBoxItem Content="1 GB (chính xác hơn)" Tag="1024" />
+                </ComboBox>
+                <Button Content="Làm mới" Width="80" Height="28" Click="Refresh_Click" />
+            </WrapPanel>
+            <WrapPanel Margin="0,0,0,8">
+                <Button x:Name="RunButton" Content="Bắt đầu đo" Width="140" Height="32" Margin="0,0,8,0" Style="{StaticResource PrimaryButton}" Click="Run_Click" />
+                <Button x:Name="CancelButton" Content="Dừng" Width="80" Height="32" IsEnabled="False" Click="Cancel_Click" />
+            </WrapPanel>
+            <ProgressBar x:Name="Progress" Height="8" />
+            <TextBlock x:Name="StatusText" Margin="0,6,0,10" Foreground="Gray" TextWrapping="Wrap" Text="Chọn ổ rồi bấm Bắt đầu đo (khoảng 30 giây đến 2 phút)." />
+            <Grid x:Name="ResultGrid" Visibility="Collapsed" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="150" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition /><RowDefinition /><RowDefinition />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="Đọc" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="0" Grid.Column="2" Text="Ghi" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="1" Text="Tuần tự 1 MB (chép file lớn)" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="SeqRead" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="1" Grid.Column="2" x:Name="SeqWrite" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="2" Text="Ngẫu nhiên 4K (mở Windows, app)" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="RndRead" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="2" Grid.Column="2" x:Name="RndWrite" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" />
+            </Grid>
+            <TextBlock x:Name="ExplainText" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
