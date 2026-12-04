@@ -5,7 +5,7 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Chương trình khởi động cùng Windows" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Foreground="Gray" Margin="0,4,0,10" TextWrapping="Wrap"
-                       Text="Tắt bớt app tự chạy khi bật máy để máy khởi động nhanh hơn. Chỉ đổi cờ bật/tắt như Task Manager, không xóa chương trình, bật lại được. Chỉ liệt kê các mục trong khóa Run của registry (chưa có mục trong thư mục Startup)." />
+                       Text="Tắt bớt app tự chạy khi bật máy để máy khởi động nhanh hơn. Chỉ đổi cờ bật/tắt như Task Manager, không xóa chương trình, bật lại được. Liệt kê khóa Run trong registry, thư mục Startup và tác vụ hẹn giờ chạy khi đăng nhập/bật máy. Tác vụ của chính Windows không được liệt kê." />
             <WrapPanel Margin="0,0,0,8">
                 <Button Content="Quét danh sách" Style="{StaticResource PrimaryButton}" Margin="0,0,8,4" Click="Scan_Click" />
                 <Button Content="Tắt mục đã chọn" Margin="0,0,8,4" Click="Disable_Click" />
@@ -21,7 +21,7 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Tên" Binding="{Binding Name}" Width="200" />
                 <DataGridTextColumn Header="Trạng thái" Binding="{Binding StateText}" Width="90" />
-                <DataGridTextColumn Header="Áp dụng cho" Binding="{Binding Where}" Width="150" />
+                <DataGridTextColumn Header="Nằm ở" Binding="{Binding Where}" Width="190" />
                 <DataGridTextColumn Header="Lệnh chạy" Binding="{Binding Command}" Width="*" />
             </DataGrid.Columns>
         </DataGrid>
