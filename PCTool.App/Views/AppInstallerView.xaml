@@ -33,6 +33,8 @@
                     Click="InstallButton_Click" />
             <Button x:Name="CancelButton" Content="Dừng" Width="80" Height="40" Margin="0,0,10,6"
                     Click="CancelButton_Click" IsEnabled="False" />
+            <Button x:Name="UpgradeAppsButton" Content="Cập nhật app đã cài..." Width="170" Height="40" Margin="0,0,10,6"
+                    Click="UpgradeAppsButton_Click" />
             <Button x:Name="AddButton" Content="Thêm ứng dụng..." Width="140" Height="40" Margin="0,0,10,6"
                     Click="AddButton_Click" />
             <Button x:Name="OpenDesktopButton" Content="Mở thư mục Desktop" Width="150" Height="40" Margin="0,0,10,6"

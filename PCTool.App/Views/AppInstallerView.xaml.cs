@@ -322,6 +322,9 @@ public partial class AppInstallerView : UserControl
 
     private void CancelButton_Click(object sender, RoutedEventArgs e) => _cts?.Cancel();
 
+    private void UpgradeAppsButton_Click(object sender, RoutedEventArgs e) =>
+        new UpgradeAppsWindow { Owner = Window.GetWindow(this) }.ShowDialog();
+
     private void AddButton_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new AddAppWindow(_rows.Select(r => r.Entry.Id).ToList()) { Owner = Window.GetWindow(this) };
