@@ -20,6 +20,8 @@
         <DockPanel Grid.Row="1" Margin="0,0,0,8">
             <Button x:Name="LoadButton" DockPanel.Dock="Right" Content="Tải danh sách" Width="120" Height="30" Margin="8,0,0,0" Click="LoadButton_Click" />
             <CheckBox x:Name="ShowAllBox" DockPanel.Dock="Right" Content="Hiện cả mục không gỡ được" VerticalAlignment="Center" Margin="8,0,0,0" Click="ShowAllBox_Click" />
+            <Button x:Name="BloatButton" DockPanel.Dock="Left" Content="Tick app rác gợi ý" Height="30" Padding="10,0" Margin="0,0,10,0" Click="BloatButton_Click"
+                    ToolTip="Tick các app quảng cáo, game, app thử cài sẵn trong Windows (danh sách theo Win11Debloat). Xem lại trước khi gỡ." />
             <CheckBox x:Name="SelectAllBox" DockPanel.Dock="Left" Content="Chọn hết" VerticalAlignment="Center" Margin="0,0,10,0" Click="SelectAllBox_Click" />
             <TextBox x:Name="SearchBox" Height="30" VerticalContentAlignment="Center" TextChanged="SearchBox_TextChanged" ToolTip="Gõ tên chương trình để lọc" />
         </DockPanel>

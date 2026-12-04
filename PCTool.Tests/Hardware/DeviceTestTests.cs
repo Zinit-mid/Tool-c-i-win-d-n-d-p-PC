@@ -23,10 +23,10 @@ public class DeviceTestTests
     public static IEnumerable<object[]> KeyNames() => KeyboardLayout.All.Select(k => new object[] { k.KeyName });
 
     // Tên trong System.Windows.Input.Key (Core không tham chiếu WPF nên ghi tay để bắt lỗi gõ sai tên).
-    private static readonly HashSet<string> WpfKeyNames = new(
+    private static readonly HashSet<string> WpfKeyNames = new((
         "Escape F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Snapshot Scroll Pause Oem3 D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 OemMinus OemPlus Back Insert Home PageUp " +
         "Tab Q W E R T Y U I O P OemOpenBrackets Oem6 Oem5 Delete End Next Capital A S D F G H J K L Oem1 OemQuotes Return " +
-        "LeftShift Z X C V B N M OemComma OemPeriod OemQuestion RightShift Up LeftCtrl LWin LeftAlt Space RightAlt Apps RightCtrl Left Down Right"
+        "LeftShift Z X C V B N M OemComma OemPeriod OemQuestion RightShift Up LeftCtrl LWin LeftAlt Space RightAlt Apps RightCtrl Left Down Right")
         .Split(' '));
 
     [Fact]

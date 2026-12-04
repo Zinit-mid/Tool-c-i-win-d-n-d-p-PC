@@ -32,7 +32,8 @@ public partial class UninstallView : UserControl
         public long SizeKb => Program?.SizeKb ?? 0;
         public string DateText => ProgramDates.Text(Program?.InstallDate);
         public string DateSort => ProgramDates.Parse(Program?.InstallDate)?.ToString("yyyyMMdd") ?? "";
-        public string Kind => Store is null ? "" : "Store";
+        public bool IsBloat => Store is not null && BloatCatalog.Suggest(Store);
+        public string Kind => Store is null ? "" : IsBloat ? "Store · rác" : "Store";
         public bool CanUninstall => Verdict.Allowed;
 
         private bool _checked;
@@ -110,6 +111,17 @@ public partial class UninstallView : UserControl
     }
 
     private void RowCheck_Click(object sender, RoutedEventArgs e) => UpdateTicked();
+
+    private void BloatButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_rows.Count == 0) { StatusText.Text = "Bấm \"Tải danh sách\" trước."; return; }
+        var bloat = _rows.Where(r => r.IsBloat && r.CanUninstall).ToList();
+        foreach (var r in bloat) r.Checked = true;
+        UpdateTicked();
+        StatusText.Text = bloat.Count == 0
+            ? "Không thấy app rác nào trong danh sách gợi ý. Máy đã gọn."
+            : $"Đã tick {bloat.Count} app rác (cột Loại ghi \"Store · rác\"): {string.Join(", ", bloat.Take(6).Select(r => r.Name))}{(bloat.Count > 6 ? "..." : "")}. Bỏ tick app bạn còn dùng rồi bấm \"Gỡ các mục đã tick\".";
+    }
     private void ShowAllBox_Click(object sender, RoutedEventArgs e) => ApplyFilter();
 
     private void SelectAllBox_Click(object sender, RoutedEventArgs e)
