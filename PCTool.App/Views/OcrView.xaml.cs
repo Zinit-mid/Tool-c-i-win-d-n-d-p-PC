@@ -108,15 +108,8 @@ public partial class OcrView : UserControl
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
         if (OcrInfo.CheckInput(_path) is { } err) { StatusText.Text = err; return; }
-        var exe = TesseractInfo.FindExe();
-        if (exe == null) { StatusText.Text = "Chưa cài Tesseract. Bấm \"Cài Tesseract\" trước."; return; }
         var spec = (ModeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "vie+eng";
-        var missing = spec.Split('+').Where(c => !TesseractInfo.HasData(exe, c)).ToList();
-        if (missing.Count > 0)
-        {
-            StatusText.Text = "Thiếu dữ liệu ngôn ngữ: " + string.Join(", ", missing) + ". Bấm \"Tải dữ liệu Việt + Anh\".";
-            return;
-        }
+        bool useLayer = TextLayerBox.IsChecked == true;
 
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
@@ -128,15 +121,40 @@ public partial class OcrView : UserControl
         try
         {
             var full = Path.GetFullPath(_path!);
+
+            // PDF có sẵn chữ (xuất từ Word, trình duyệt...): lấy luôn bằng PdfPig, nhanh hơn OCR rất nhiều.
+            IReadOnlyList<string?>? layer = null;
+            if (OcrInfo.IsPdf(full) && useLayer)
+            {
+                StatusText.Text = "Đang tìm chữ có sẵn trong PDF...";
+                try { layer = await Task.Run(() => PdfTextLayer.ReadPages(full, OcrInfo.MaxPdfPages), ct); }
+                catch (InvalidOperationException ex) { Logger.Info("Không lấy được chữ có sẵn, sẽ OCR: " + ex.Message); }
+            }
+            bool needOcr = layer == null || layer.Any(t => t == null);
+
+            string? exe = null;
+            if (needOcr)
+            {
+                exe = TesseractInfo.FindExe();
+                if (exe == null) { StatusText.Text = "Chưa cài Tesseract. Bấm \"Cài Tesseract\" trước."; return; }
+                var missing = spec.Split('+').Where(c => !TesseractInfo.HasData(exe, c)).ToList();
+                if (missing.Count > 0)
+                {
+                    StatusText.Text = "Thiếu dữ liệu ngôn ngữ: " + string.Join(", ", missing) + ". Bấm \"Tải dữ liệu Việt + Anh\".";
+                    return;
+                }
+            }
+
             Windows.Data.Pdf.PdfDocument? doc = null;
-            int count = 1;
-            if (OcrInfo.IsPdf(full))
+            int count = layer?.Count ?? 1;
+            if (OcrInfo.IsPdf(full) && needOcr)
             {
                 tempDir = Path.Combine(Path.GetTempPath(), "PCTool-ocr-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(tempDir);
                 doc = await OpenPdfAsync(full);
                 count = (int)doc.PageCount;
             }
+            int fromLayer = 0;
 
             // Máy yếu: Tesseract chỉ dùng 1 luồng để máy không đơ (Tesseract khuyên đặt OMP_THREAD_LIMIT=1 khi cần nhường CPU).
             var plan = await PCTool.Core.Perf.WorkPlan.CurrentAsync();
@@ -145,6 +163,13 @@ public partial class OcrView : UserControl
             for (int i = 0; i < count; i++)
             {
                 ct.ThrowIfCancellationRequested();
+                if (layer != null && i < layer.Count && layer[i] is { } ready)
+                {
+                    pages.Add(ready);
+                    fromLayer++;
+                    if (count > 1) ResultBox.Text = OcrInfo.JoinPages(pages);
+                    continue;
+                }
                 // Vẽ – đọc – xóa từng trang: thấy kết quả sớm, không tốn chỗ chứa ảnh của cả file.
                 string image = full;
                 if (doc != null)
@@ -153,21 +178,23 @@ public partial class OcrView : UserControl
                     image = await RenderPageAsync(doc, (uint)i, tempDir!, ct);
                 }
                 StatusText.Text = $"Đang đọc {(count > 1 ? $"trang {i + 1}/{count}" : "ảnh")}...";
-                var r = await TesseractInfo.RecognizeAsync(runner, exe, image, spec, ct);
+                var r = await TesseractInfo.RecognizeAsync(runner, exe!, image, spec, ct);
                 if (doc != null) { try { File.Delete(image); } catch (IOException) { } }
                 if (!r.Ok) { StatusText.Text = "Tesseract báo lỗi: " + r.Error; Logger.Warn("OCR lỗi: " + r.Error); return; }
                 pages.Add(r.Text);
                 if (count > 1) ResultBox.Text = OcrInfo.JoinPages(pages);
             }
 
-            perf.Note($"{pages.Count} trang");
+            perf.Note($"{pages.Count} trang, {fromLayer} trang lấy chữ có sẵn");
             var text = OcrInfo.JoinPages(pages);
             ResultBox.Text = text;
             bool empty = string.IsNullOrWhiteSpace(text);
             CopyButton.IsEnabled = SaveButton.IsEnabled = !empty;
             StatusText.Text = empty
                 ? "Không đọc ra chữ nào. Thử ảnh nét hơn, đúng chiều, hoặc đổi kiểu đọc."
-                : $"Xong: đọc {pages.Count} trang. Hãy đọc lại, đặc biệt dấu tiếng Việt, số và tên riêng vì có thể sai.";
+                : fromLayer == pages.Count
+                    ? $"Xong: {pages.Count} trang, lấy chữ có sẵn trong PDF (không cần OCR). Nếu thấy lỗi dấu, bỏ tick \"PDF có sẵn chữ thì lấy luôn\" rồi đọc lại."
+                    : $"Xong: đọc {pages.Count} trang ({fromLayer} trang có sẵn chữ, {pages.Count - fromLayer} trang OCR). Hãy đọc lại, đặc biệt dấu tiếng Việt, số và tên riêng vì có thể sai.";
         }
         catch (OperationCanceledException) { StatusText.Text = "Đã dừng."; }
         catch (Exception ex)

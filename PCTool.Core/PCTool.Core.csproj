@@ -8,5 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <!-- PdfPig (Apache-2.0, UglyToad/PdfPig): lấy chữ có sẵn trong PDF để khỏi phải OCR. Ghi công: THIRD-PARTY-NOTICES.md -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 </Project>
