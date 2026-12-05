@@ -1,6 +1,7 @@
 <UserControl x:Class="PCTool.Views.VideoToolView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Unloaded="View_Unloaded">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16">
             <TextBlock Text="Cắt / ghép video" FontSize="22" FontWeight="SemiBold" />
@@ -19,11 +20,47 @@
                         <Button Content="Chọn video..." DockPanel.Dock="Right" Width="120" Margin="8,0,0,0" Click="CutBrowse_Click" />
                         <TextBox x:Name="CutPath" IsReadOnly="True" Height="30" VerticalContentAlignment="Center" />
                     </DockPanel>
+
+                    <!-- Trình xem: MediaElement có sẵn của Windows, không thêm thư viện. (Không làm kéo thả: app chạy quyền Admin nên Windows chặn kéo thả từ Explorer.) -->
+                    <Border x:Name="PlayerBox" Background="Black" Height="300" Margin="0,0,0,6" Focusable="True"
+                            MouseLeftButtonDown="PlayerBox_MouseDown" PreviewKeyDown="Player_KeyDown">
+                        <Grid>
+                            <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Manual" ScrubbingEnabled="True" Stretch="Uniform"
+                                          MediaOpened="Player_MediaOpened" MediaFailed="Player_MediaFailed" MediaEnded="Player_MediaEnded" />
+                            <StackPanel x:Name="PlayerHint" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
+                                <TextBlock x:Name="PlayerHintText" Foreground="#DDD" TextWrapping="Wrap" TextAlignment="Center"
+                                           Text="Bấm &quot;Chọn video...&quot; để xem trước, tua và chọn điểm cắt ngay tại đây." />
+                                <Button x:Name="PreviewButton" Content="Tạo bản xem trước bằng FFmpeg" Width="240" Height="30" Margin="0,10,0,0"
+                                        Visibility="Collapsed" Click="MakePreview_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock x:Name="TimeText" DockPanel.Dock="Right" Text="00:00:00 / 00:00:00" Width="190" TextAlignment="Right"
+                                   VerticalAlignment="Center" FontFamily="Consolas" />
+                        <Slider x:Name="Timeline" Minimum="0" Maximum="1" IsEnabled="False" IsMoveToPointEnabled="True" IsSelectionRangeEnabled="True"
+                                VerticalAlignment="Center" ValueChanged="Timeline_ValueChanged"
+                                Thumb.DragStarted="Timeline_DragStarted" Thumb.DragCompleted="Timeline_DragCompleted" />
+                    </DockPanel>
+                    <WrapPanel x:Name="PlayerControls" Margin="0,0,0,6" IsEnabled="False">
+                        <Button Content="-5 giây" Width="64" Height="30" Margin="0,0,4,0" Click="Back5_Click" ToolTip="Phím mũi tên trái" />
+                        <Button Content="-1 khung" Width="70" Height="30" Margin="0,0,4,0" Click="BackFrame_Click" ToolTip="Phím ," />
+                        <Button x:Name="PlayButton" Content="Phát" Width="80" Height="30" Margin="0,0,4,0" Click="Play_Click" FontWeight="SemiBold" ToolTip="Phím cách" />
+                        <Button Content="+1 khung" Width="70" Height="30" Margin="0,0,4,0" Click="FwdFrame_Click" ToolTip="Phím ." />
+                        <Button Content="+5 giây" Width="64" Height="30" Margin="0,0,14,0" Click="Fwd5_Click" ToolTip="Phím mũi tên phải" />
+                        <Button Content="Đặt điểm đầu tại đây" Width="150" Height="30" Margin="0,0,4,0" Click="MarkStart_Click" ToolTip="Phím I" />
+                        <Button Content="Đặt điểm cuối tại đây" Width="150" Height="30" Margin="0,0,4,0" Click="MarkEnd_Click" ToolTip="Phím O" />
+                        <Button Content="Xem thử đoạn cắt" Width="130" Height="30" Margin="0,0,14,0" Click="PlayRange_Click" />
+                        <TextBlock Text="Âm lượng" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <Slider x:Name="VolumeSlider" Width="90" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ValueChanged="Volume_ValueChanged" />
+                    </WrapPanel>
+                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,6"
+                               Text="Bấm vào khung hình rồi dùng phím: cách = phát/dừng, ← → = lùi/tới 5 giây, dấu phẩy/chấm = từng khung, I/O = đặt điểm đầu/cuối. Đoạn được chọn tô màu trên thanh thời gian." />
                     <WrapPanel Margin="0,0,0,6">
                         <TextBlock Text="Từ:" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBox x:Name="StartBox" Text="00:00:00" Width="110" Height="30" VerticalContentAlignment="Center" Margin="0,0,16,0" />
+                        <TextBox x:Name="StartBox" Text="00:00:00" Width="120" Height="30" VerticalContentAlignment="Center" Margin="0,0,16,0" TextChanged="Range_TextChanged" />
                         <TextBlock Text="Đến:" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBox x:Name="EndBox" Text="00:01:00" Width="110" Height="30" VerticalContentAlignment="Center" />
+                        <TextBox x:Name="EndBox" Text="00:01:00" Width="110" Height="30" VerticalContentAlignment="Center" TextChanged="Range_TextChanged" />
                     </WrapPanel>
                     <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,6"
                                Text="Nhập giờ:phút:giây, ví dụ 00:01:30. Cũng nhận 1:30 hoặc số giây như 90." />
